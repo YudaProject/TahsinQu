@@ -4,13 +4,17 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, User } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+
+const USERNAME_ALIAS: Record<string, string> = {
+  alin: "tina@albanna.sch.id",
+};
 
 export default function LoginPage() {
   const router = useRouter();
 
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -21,14 +25,19 @@ export default function LoginPage() {
     setLoading(true);
     setErrorMsg(null);
 
+    const raw = username.trim().toLowerCase();
+    const resolvedEmail = raw.includes("@")
+      ? raw
+      : USERNAME_ALIAS[raw] ?? `${raw}@albanna.sch.id`;
+
     const supabase = createClient();
     const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
+      email: resolvedEmail,
       password,
     });
 
     if (error) {
-      setErrorMsg("Email atau kata sandi salah. Silakan coba lagi.");
+      setErrorMsg("Username atau kata sandi salah. Silakan coba lagi.");
       setLoading(false);
       return;
     }
@@ -66,20 +75,22 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <label
-              htmlFor="email"
+              htmlFor="username"
               className="block text-sm font-medium text-slate-700"
             >
-              Email
+              Username
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                id="email"
-                type="email"
+                id="username"
+                type="text"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="nama@albanna.sch.id"
+                autoCapitalize="none"
+                autoCorrect="off"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="yuda / ghofta / alin / admin"
                 className="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
               />
             </div>
