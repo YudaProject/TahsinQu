@@ -3,7 +3,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   BookOpen,
-  CheckCircle2,
   GraduationCap,
   ShieldCheck,
   Smartphone,
@@ -95,10 +94,6 @@ export default function HomePage() {
                 <span>Mulai Masuk</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-teal-900/40 px-4 py-2.5 text-xs sm:text-sm text-teal-100 border border-white/15">
-                <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                Siswa bisa daftar mandiri via Google
-              </span>
             </div>
           </div>
         </div>
