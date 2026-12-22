@@ -19,9 +19,9 @@ const ROLE_BADGE: Record<UserRole, string> = {
 
 export function DashboardHeader({ namaLengkap, role }: DashboardHeaderProps) {
   const router = useRouter();
-  const supabase = createClient();
 
   async function handleLogout() {
+    const supabase = createClient();
     await supabase.auth.signOut();
     router.push("/login");
     router.refresh();

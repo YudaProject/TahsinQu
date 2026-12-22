@@ -9,7 +9,6 @@ import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
   const router = useRouter();
-  const supabase = createClient();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,6 +21,7 @@ export default function LoginPage() {
     setLoading(true);
     setErrorMsg(null);
 
+    const supabase = createClient();
     const { error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
