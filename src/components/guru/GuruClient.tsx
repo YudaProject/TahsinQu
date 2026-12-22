@@ -1,0 +1,1149 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  Award,
+  BarChart3,
+  BookOpen,
+  Calendar,
+  CheckCircle2,
+  ClipboardList,
+  FileSpreadsheet,
+  Home,
+  Loader2,
+  Megaphone,
+  Printer,
+  Save,
+  Search,
+  Users,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import {
+  LEVEL_BADGE_CLASSES,
+  LEVEL_LABELS,
+  type JenisUjian,
+  type Kelas,
+  type Kelompok,
+  type NilaiUjian,
+  type PencatatanSiswa,
+  type Pengumuman,
+  type Pertemuan,
+  type Profile,
+  type StatusUjian,
+} from "@/types/database";
+
+interface AnggotaItem {
+  kelompok_id: string;
+  siswa_id: string;
+  profiles: Pick<Profile, "id" | "nama_lengkap" | "nis_nip"> | null;
+}
+
+interface SiswaEntry {
+  kehadiran: "Hadir" | "Izin" | "Sakit" | "Alpa";
+  jenis_setoran: "Ziyadah" | "Murojaah";
+  jilid_atau_surat: string;
+  halaman_atau_ayat: string;
+  nilai_bacaan: string;
+  status: "Lanjut" | "Ulang";
+  catatan: string;
+}
+
+interface UjianDraft {
+  materi_ujian: string;
+  nilai: string;
+  status: StatusUjian;
+  tanggal_ujian: string;
+  catatan: string;
+}
+
+interface GuruClientProps {
+  guruId: string;
+  kelompokList: Kelompok[];
+  kelasList: Kelas[];
+  anggotaList: AnggotaItem[];
+  initialPertemuan: Pertemuan[];
+  initialPencatatan: PencatatanSiswa[];
+  initialUjian: NilaiUjian[];
+  pengumumanList: Pengumuman[];
+}
+
+type GuruTab = "dashboard" | "kelompok" | "ujian" | "rapor";
+
+const DEFAULT_ENTRY: SiswaEntry = {
+  kehadiran: "Hadir",
+  jenis_setoran: "Ziyadah",
+  jilid_atau_surat: "",
+  halaman_atau_ayat: "",
+  nilai_bacaan: "A",
+  status: "Lanjut",
+  catatan: "",
+};
+
+export function GuruClient({
+  guruId,
+  kelompokList,
+  kelasList,
+  anggotaList,
+  initialPertemuan,
+  initialPencatatan,
+  initialUjian,
+  pengumumanList,
+}: GuruClientProps) {
+  const router = useRouter();
+  const supabase = createClient();
+
+  const [activeTab, setActiveTab] = useState<GuruTab>("dashboard");
+  const [selectedKelompokId, setSelectedKelompokId] = useState(
+    kelompokList[0]?.id ?? ""
+  );
+  const [tanggal, setTanggal] = useState(
+    new Date().toISOString().split("T")[0]
+  );
+  const [catatanPertemuan, setCatatanPertemuan] = useState("");
+  const [entries, setEntries] = useState<Record<string, SiswaEntry>>({});
+  const [pertemuanList, setPertemuanList] =
+    useState<Pertemuan[]>(initialPertemuan);
+  const [pencatatanList, setPencatatanList] =
+    useState<PencatatanSiswa[]>(initialPencatatan);
+  const [expandedPertemuanId, setExpandedPertemuanId] = useState<string | null>(
+    null
+  );
+  const [searchSiswa, setSearchSiswa] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  // State Ujian (sinkron dengan database nilai_ujian)
+  const [jenisUjian, setJenisUjian] = useState<JenisUjian>("SLM");
+  const [ujianList, setUjianList] = useState<NilaiUjian[]>(initialUjian);
+  const [ujianDrafts, setUjianDrafts] = useState<Record<string, UjianDraft>>({});
+  const [savingUjian, setSavingUjian] = useState(false);
+  const [ujianSavedMsg, setUjianSavedMsg] = useState<string | null>(null);
+
+  const activeKelompok = kelompokList.find(
+    (k) => k.id === selectedKelompokId
+  );
+  const members = anggotaList.filter(
+    (a) => a.kelompok_id === selectedKelompokId
+  );
+  const filteredMembers = members.filter((m) =>
+    (m.profiles?.nama_lengkap ?? "")
+      .toLowerCase()
+      .includes(searchSiswa.trim().toLowerCase())
+  );
+  const riwayat = pertemuanList.filter(
+    (p) => p.kelompok_id === selectedKelompokId
+  );
+
+  function getEntry(siswaId: string): SiswaEntry {
+    return entries[siswaId] ?? DEFAULT_ENTRY;
+  }
+
+  function updateEntry(
+    siswaId: string,
+    field: keyof SiswaEntry,
+    value: string
+  ) {
+    setEntries((prev) => ({
+      ...prev,
+      [siswaId]: {
+        ...getEntry(siswaId),
+        [field]: value,
+      },
+    }));
+  }
+
+  function getUjianKey(siswaId: string) {
+    return `${selectedKelompokId}:${jenisUjian}:${siswaId}`;
+  }
+
+  function getUjianDraft(siswaId: string): UjianDraft {
+    const key = getUjianKey(siswaId);
+    if (ujianDrafts[key]) return ujianDrafts[key];
+
+    const existing = ujianList.find(
+      (u) =>
+        u.kelompok_id === selectedKelompokId &&
+        u.jenis_ujian === jenisUjian &&
+        u.siswa_id === siswaId
+    );
+    if (existing) {
+      return {
+        materi_ujian: existing.materi_ujian ?? "",
+        nilai: existing.nilai !== null ? String(existing.nilai) : "",
+        status: existing.status,
+        tanggal_ujian: existing.tanggal_ujian ?? "",
+        catatan: existing.catatan ?? "",
+      };
+    }
+
+    return {
+      materi_ujian: "",
+      nilai: "",
+      status: "Belum Ujian",
+      tanggal_ujian: "",
+      catatan: "",
+    };
+  }
+
+  function updateUjianDraft(
+    siswaId: string,
+    field: keyof UjianDraft,
+    value: string
+  ) {
+    const key = getUjianKey(siswaId);
+    setUjianDrafts((prev) => ({
+      ...prev,
+      [key]: {
+        ...getUjianDraft(siswaId),
+        [field]: value,
+      },
+    }));
+  }
+
+  async function handleSaveUjian() {
+    if (!activeKelompok || members.length === 0) return;
+    setSavingUjian(true);
+    setUjianSavedMsg(null);
+
+    const payload = members.map((m) => {
+      const d = getUjianDraft(m.siswa_id);
+      const parsedNilai =
+        d.nilai.trim() === "" ? null : Math.min(100, Math.max(0, Number(d.nilai)));
+      return {
+        kelompok_id: activeKelompok.id,
+        siswa_id: m.siswa_id,
+        guru_id: guruId,
+        jenis_ujian: jenisUjian,
+        materi_ujian: d.materi_ujian.trim() || null,
+        nilai: Number.isNaN(parsedNilai) ? null : parsedNilai,
+        status: d.status,
+        tanggal_ujian: d.tanggal_ujian || null,
+        catatan: d.catatan.trim() || null,
+        updated_at: new Date().toISOString(),
+      };
+    });
+
+    const { data, error } = await supabase
+      .from("nilai_ujian")
+      .upsert(payload, { onConflict: "kelompok_id,siswa_id,jenis_ujian" })
+      .select();
+
+    if (error) {
+      setUjianSavedMsg(`Gagal menyimpan nilai ujian: ${error.message}`);
+      setSavingUjian(false);
+      return;
+    }
+
+    if (data) {
+      const updated = data as NilaiUjian[];
+      setUjianList((prev) => {
+        const filtered = prev.filter(
+          (u) =>
+            !(
+              u.kelompok_id === activeKelompok.id &&
+              u.jenis_ujian === jenisUjian
+            )
+        );
+        return [...updated, ...filtered];
+      });
+    }
+
+    setSavingUjian(false);
+    setUjianSavedMsg(`Nilai ${jenisUjian} berhasil disimpan ke database!`);
+    router.refresh();
+  }
+
+  async function handleSavePertemuan(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeKelompok) return;
+    setSaving(true);
+    setMessage(null);
+
+    const { data: pertemuan, error: errPertemuan } = await supabase
+      .from("pertemuan")
+      .insert({
+        kelompok_id: activeKelompok.id,
+        guru_id: guruId,
+        tanggal,
+        catatan_pertemuan: catatanPertemuan.trim() || null,
+      })
+      .select()
+      .single<Pertemuan>();
+
+    if (errPertemuan || !pertemuan) {
+      setMessage(`Gagal menyimpan pertemuan: ${errPertemuan?.message}`);
+      setSaving(false);
+      return;
+    }
+
+    if (members.length > 0) {
+      const rows = members.map((m) => {
+        const entry = getEntry(m.siswa_id);
+        return {
+          pertemuan_id: pertemuan.id,
+          siswa_id: m.siswa_id,
+          kehadiran: entry.kehadiran,
+          jenis_setoran:
+            activeKelompok.level === 4 ? entry.jenis_setoran : null,
+          jilid_atau_surat: entry.jilid_atau_surat.trim() || null,
+          halaman_atau_ayat: entry.halaman_atau_ayat.trim() || null,
+          nilai_bacaan: entry.nilai_bacaan,
+          status: entry.status,
+          catatan: entry.catatan.trim() || null,
+        };
+      });
+
+      const { data: insertedRows, error: errRows } = await supabase
+        .from("pencatatan_siswa")
+        .insert(rows)
+        .select();
+
+      if (errRows) {
+        setMessage(
+          `Pertemuan tersimpan, tetapi catatan siswa gagal: ${errRows.message}`
+        );
+        setSaving(false);
+        return;
+      }
+
+      if (insertedRows) {
+        setPencatatanList((prev) => [
+          ...(insertedRows as PencatatanSiswa[]),
+          ...prev,
+        ]);
+      }
+    }
+
+    setPertemuanList((prev) => [pertemuan, ...prev]);
+    setCatatanPertemuan("");
+    setEntries({});
+    setSaving(false);
+    setMessage("Pencatatan pertemuan berhasil disimpan!");
+    router.refresh();
+  }
+
+  const tabs: { key: GuruTab; label: string; icon: React.ReactNode }[] = [
+    { key: "dashboard", label: "Dashboard", icon: <Home className="w-4 h-4" /> },
+    {
+      key: "kelompok",
+      label: "Data Kelompok",
+      icon: <BookOpen className="w-4 h-4" />,
+    },
+    { key: "ujian", label: "Ujian", icon: <Award className="w-4 h-4" /> },
+    {
+      key: "rapor",
+      label: "Rapor",
+      icon: <FileSpreadsheet className="w-4 h-4" />,
+    },
+  ];
+
+  const renderKelompokSelector = () => (
+    <div className="flex flex-wrap gap-2">
+      {kelompokList.map((k) => {
+        const kls = kelasList.find((c) => c.id === k.kelas_id);
+        const active = k.id === selectedKelompokId;
+        return (
+          <button
+            key={k.id}
+            type="button"
+            onClick={() => {
+              setSelectedKelompokId(k.id);
+              setSearchSiswa("");
+              setMessage(null);
+            }}
+            className={`rounded-xl px-4 py-2.5 text-left border transition-colors ${
+              active
+                ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                : "bg-white text-slate-800 border-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            <div className="text-sm font-semibold">
+              {k.nama_kelompok} {kls ? `(${kls.nama_kelas})` : ""}
+            </div>
+            <div
+              className={`text-xs ${
+                active ? "text-teal-100" : "text-slate-500"
+              }`}
+            >
+              {LEVEL_LABELS[k.level]}
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  return (
+    <div className="space-y-6 pb-20 sm:pb-6">
+      {/* Desktop Navigation Tabs */}
+      <div className="hidden sm:flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <div className="flex flex-wrap gap-2">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setActiveTab(t.key)}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors ${
+                activeTab === t.key
+                  ? "bg-teal-700 text-white shadow-sm"
+                  : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-100"
+              }`}
+            >
+              {t.icon}
+              <span>{t.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <Link
+          href="/rekap"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3.5 py-2 text-sm font-semibold text-teal-800 hover:bg-teal-50 transition-colors"
+        >
+          <BarChart3 className="w-4 h-4" />
+          <span>Rekap Capaian</span>
+        </Link>
+      </div>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-4 px-1 py-1.5">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => setActiveTab(t.key)}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[11px] font-medium ${
+              activeTab === t.key ? "text-teal-700" : "text-slate-500"
+            }`}
+          >
+            {t.icon}
+            <span className="truncate max-w-full px-1">{t.label}</span>
+          </button>
+        ))}
+      </nav>
+
+      {/* TAB 1: DASHBOARD */}
+      {activeTab === "dashboard" && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+              <div>
+                <p className="text-xs text-slate-500">Kelompok Diampu</p>
+                <p className="text-3xl font-bold text-slate-900 mt-1">
+                  {kelompokList.length}
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-teal-50 text-teal-700">
+                <BookOpen className="w-5 h-5" />
+              </div>
+            </div>
+            <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+              <div>
+                <p className="text-xs text-slate-500">Total Siswa Binaan</p>
+                <p className="text-3xl font-bold text-slate-900 mt-1">
+                  {anggotaList.length}
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-sky-50 text-sky-700">
+                <Users className="w-5 h-5" />
+              </div>
+            </div>
+            <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+              <div>
+                <p className="text-xs text-slate-500">Pertemuan Tercatat</p>
+                <p className="text-3xl font-bold text-slate-900 mt-1">
+                  {pertemuanList.length}
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-amber-50 text-amber-700">
+                <ClipboardList className="w-5 h-5" />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => setActiveTab("kelompok")}
+              className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 transition-colors"
+            >
+              <ClipboardList className="w-4 h-4" />
+              <span>Catat Pertemuan Hari Ini</span>
+            </button>
+            <Link
+              href="/rekap"
+              className="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+            >
+              <BarChart3 className="w-4 h-4 text-teal-700" />
+              <span>Lihat Rekap Capaian</span>
+            </Link>
+          </div>
+
+          <section className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-3">
+            <div className="flex items-center gap-2">
+              <Megaphone className="w-5 h-5 text-teal-700" />
+              <h2 className="font-bold text-slate-900">
+                Pengumuman &amp; Jadwal Ujian
+              </h2>
+            </div>
+            {pengumumanList.length === 0 ? (
+              <p className="text-sm text-slate-500">Belum ada pengumuman.</p>
+            ) : (
+              <div className="space-y-2.5">
+                {pengumumanList.map((p) => (
+                  <div
+                    key={p.id}
+                    className="rounded-xl bg-slate-50 p-4 border border-slate-200 space-y-1"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-semibold text-slate-900 text-sm">
+                        {p.judul}
+                      </h3>
+                      {p.tanggal_ujian && (
+                        <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-700 border border-teal-200">
+                          Ujian: {p.tanggal_ujian}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-600 whitespace-pre-line">
+                      {p.isi}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* TAB 2: DATA KELOMPOK (PENCATATAN & RIWAYAT) */}
+      {activeTab === "kelompok" && (
+        <div className="space-y-6">
+          {kelompokList.length === 0 ? (
+            <div className="rounded-2xl bg-white p-6 border border-slate-200 text-center space-y-2">
+              <h2 className="font-semibold text-slate-900">
+                Belum Ada Kelompok yang Diampu
+              </h2>
+              <p className="text-sm text-slate-600">
+                Minta Admin untuk menugaskan kelompok tahsin kepada akun Anda.
+              </p>
+            </div>
+          ) : (
+            <>
+              {renderKelompokSelector()}
+
+              {activeKelompok && (
+                <form
+                  onSubmit={handleSavePertemuan}
+                  className="rounded-2xl bg-white p-5 sm:p-6 border border-slate-200 shadow-sm space-y-5"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                    <div>
+                      <span
+                        className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
+                          LEVEL_BADGE_CLASSES[activeKelompok.level]
+                        }`}
+                      >
+                        {LEVEL_LABELS[activeKelompok.level]}
+                      </span>
+                      <h2 className="text-lg font-bold text-slate-900 mt-1">
+                        Lembar Pencatatan — {activeKelompok.nama_kelompok}
+                      </h2>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-slate-500" />
+                      <input
+                        type="date"
+                        required
+                        value={tanggal}
+                        onChange={(e) => setTanggal(e.target.value)}
+                        className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  {message && (
+                    <div className="rounded-lg bg-teal-50 border border-teal-200 px-4 py-2.5 text-sm text-teal-800 flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>{message}</span>
+                    </div>
+                  )}
+
+                  {members.length === 0 ? (
+                    <p className="text-sm text-slate-500">
+                      Belum ada siswa di kelompok ini.
+                    </p>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="relative">
+                        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={searchSiswa}
+                          onChange={(e) => setSearchSiswa(e.target.value)}
+                          placeholder={`Cari nama siswa (${members.length} siswa)...`}
+                          className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                        />
+                      </div>
+
+                      {filteredMembers.length === 0 ? (
+                        <p className="text-sm text-slate-500 py-2">
+                          Tidak ada siswa dengan nama &ldquo;{searchSiswa}&rdquo;.
+                        </p>
+                      ) : (
+                        filteredMembers.map((m) => {
+                          const idx = members.findIndex(
+                            (item) => item.siswa_id === m.siswa_id
+                          );
+                          const entry = getEntry(m.siswa_id);
+                          const isTahsin = activeKelompok.level <= 2;
+                          const isTahfidz = activeKelompok.level === 4;
+
+                          return (
+                            <div
+                              key={m.siswa_id}
+                              className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h3 className="font-semibold text-slate-900 text-sm sm:text-base">
+                                  {idx + 1}.{" "}
+                                  {m.profiles?.nama_lengkap ?? m.siswa_id}
+                                </h3>
+                                <div className="flex flex-wrap gap-1">
+                                  {(
+                                    ["Hadir", "Izin", "Sakit", "Alpa"] as const
+                                  ).map((st) => (
+                                    <button
+                                      key={st}
+                                      type="button"
+                                      onClick={() =>
+                                        updateEntry(
+                                          m.siswa_id,
+                                          "kehadiran",
+                                          st
+                                        )
+                                      }
+                                      className={`rounded-lg px-2.5 py-1 text-xs font-medium border transition-colors ${
+                                        entry.kehadiran === st
+                                          ? st === "Hadir"
+                                            ? "bg-teal-700 text-white border-teal-700"
+                                            : "bg-amber-600 text-white border-amber-600"
+                                          : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                                      }`}
+                                    >
+                                      {st}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                {isTahfidz && (
+                                  <select
+                                    value={entry.jenis_setoran}
+                                    onChange={(e) =>
+                                      updateEntry(
+                                        m.siswa_id,
+                                        "jenis_setoran",
+                                        e.target.value
+                                      )
+                                    }
+                                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                                  >
+                                    <option value="Ziyadah">
+                                      Ziyadah (Hafalan Baru)
+                                    </option>
+                                    <option value="Murojaah">
+                                      Murojaah (Mengulang)
+                                    </option>
+                                  </select>
+                                )}
+
+                                {isTahsin ? (
+                                  <select
+                                    value={entry.jilid_atau_surat}
+                                    onChange={(e) =>
+                                      updateEntry(
+                                        m.siswa_id,
+                                        "jilid_atau_surat",
+                                        e.target.value
+                                      )
+                                    }
+                                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                                  >
+                                    <option value="">-- Pilih Jilid --</option>
+                                    <option value="Jilid 1">Jilid 1</option>
+                                    <option value="Jilid 2">Jilid 2</option>
+                                  </select>
+                                ) : (
+                                  <input
+                                    type="text"
+                                    placeholder="Surat / Juz (misal: Al-Mulk)"
+                                    value={entry.jilid_atau_surat}
+                                    onChange={(e) =>
+                                      updateEntry(
+                                        m.siswa_id,
+                                        "jilid_atau_surat",
+                                        e.target.value
+                                      )
+                                    }
+                                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                                  />
+                                )}
+
+                                <input
+                                  type="text"
+                                  placeholder={
+                                    isTahsin
+                                      ? "Halaman (misal: 5-7)"
+                                      : "Ayat (misal: 1-10)"
+                                  }
+                                  value={entry.halaman_atau_ayat}
+                                  onChange={(e) =>
+                                    updateEntry(
+                                      m.siswa_id,
+                                      "halaman_atau_ayat",
+                                      e.target.value
+                                    )
+                                  }
+                                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                                />
+
+                                <div className="flex gap-2">
+                                  <select
+                                    value={entry.nilai_bacaan}
+                                    onChange={(e) =>
+                                      updateEntry(
+                                        m.siswa_id,
+                                        "nilai_bacaan",
+                                        e.target.value
+                                      )
+                                    }
+                                    className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"
+                                  >
+                                    <option value="A">Nilai A (Lancar)</option>
+                                    <option value="B">Nilai B (Cukup)</option>
+                                    <option value="C">
+                                      Nilai C (Bimbingan)
+                                    </option>
+                                  </select>
+                                  <select
+                                    value={entry.status}
+                                    onChange={(e) =>
+                                      updateEntry(
+                                        m.siswa_id,
+                                        "status",
+                                        e.target.value
+                                      )
+                                    }
+                                    className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"
+                                  >
+                                    <option value="Lanjut">Lanjut</option>
+                                    <option value="Ulang">Ulang</option>
+                                  </select>
+                                </div>
+                              </div>
+
+                              <input
+                                type="text"
+                                placeholder="Catatan guru (opsional, misal: perbaiki mad & makhraj)"
+                                value={entry.catatan}
+                                onChange={(e) =>
+                                  updateEntry(
+                                    m.siswa_id,
+                                    "catatan",
+                                    e.target.value
+                                  )
+                                }
+                                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                              />
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
+
+                  <div className="space-y-2 pt-2">
+                    <input
+                      type="text"
+                      placeholder="Catatan umum pertemuan (opsional)"
+                      value={catatanPertemuan}
+                      onChange={(e) => setCatatanPertemuan(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    />
+                    <button
+                      type="submit"
+                      disabled={saving || members.length === 0}
+                      className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+                    >
+                      {saving ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Save className="w-4 h-4" />
+                      )}
+                      <span>
+                        {saving ? "Menyimpan..." : "Simpan Pencatatan Pertemuan"}
+                      </span>
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-3">
+                <h3 className="font-semibold text-slate-900">
+                  Riwayat Pertemuan Terakhir
+                </h3>
+                {riwayat.length === 0 ? (
+                  <p className="text-sm text-slate-500">
+                    Belum ada pertemuan tercatat.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-slate-100 text-sm">
+                    {riwayat.map((r) => {
+                      const isOpen = expandedPertemuanId === r.id;
+                      const detailRows = pencatatanList.filter(
+                        (p) => p.pertemuan_id === r.id
+                      );
+
+                      return (
+                        <li key={r.id} className="py-3 space-y-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedPertemuanId(isOpen ? null : r.id)
+                            }
+                            className="w-full flex items-center justify-between text-left hover:text-teal-700"
+                          >
+                            <span className="font-medium text-slate-800">
+                              {r.tanggal} ({detailRows.length} siswa)
+                            </span>
+                            <span className="text-slate-500 text-xs">
+                              {r.catatan_pertemuan ?? "Lihat detail"}
+                            </span>
+                          </button>
+
+                          {isOpen && detailRows.length > 0 && (
+                            <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-1.5 text-xs">
+                              {detailRows.map((d) => {
+                                const siswa = members.find(
+                                  (m) => m.siswa_id === d.siswa_id
+                                );
+                                return (
+                                  <div
+                                    key={d.id}
+                                    className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 last:border-0 pb-1.5 last:pb-0"
+                                  >
+                                    <span className="font-semibold text-slate-800">
+                                      {siswa?.profiles?.nama_lengkap ??
+                                        d.siswa_id}
+                                    </span>
+                                    <span className="text-slate-600">
+                                      {d.kehadiran} •{" "}
+                                      {d.jenis_setoran
+                                        ? `${d.jenis_setoran} `
+                                        : ""}
+                                      {d.jilid_atau_surat ?? "-"}{" "}
+                                      {d.halaman_atau_ayat
+                                        ? `(${d.halaman_atau_ayat})`
+                                        : ""}{" "}
+                                      • Nilai: <b>{d.nilai_bacaan ?? "-"}</b> •{" "}
+                                      <b>{d.status ?? "-"}</b>
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: UJIAN */}
+      {activeTab === "ujian" && (
+        <div className="space-y-5">
+          {renderKelompokSelector()}
+
+          <div className="rounded-2xl bg-white p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">
+                  Penilaian Ujian — {activeKelompok?.nama_kelompok ?? "-"}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Input nilai SLM, PTS, PAS, atau Ujian Kenaikan Jilid/Level
+                </p>
+              </div>
+              <select
+                value={jenisUjian}
+                onChange={(e) =>
+                  setJenisUjian(
+                    e.target.value as
+                      | "SLM"
+                      | "PTS"
+                      | "PAS"
+                      | "Kenaikan Jilid"
+                  )
+                }
+                className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium"
+              >
+                <option value="SLM">SLM (Sumatif Lingkup Materi)</option>
+                <option value="PTS">Ujian PTS</option>
+                <option value="PAS">Ujian PAS</option>
+                <option value="Kenaikan Jilid">Ujian Kenaikan Jilid</option>
+              </select>
+            </div>
+
+            {ujianSavedMsg && (
+              <div className="rounded-xl bg-teal-50 border border-teal-200 px-4 py-2.5 text-sm text-teal-800">
+                {ujianSavedMsg}
+              </div>
+            )}
+
+            {members.length === 0 ? (
+              <p className="text-sm text-slate-500">
+                Belum ada siswa di kelompok ini.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {members.map((m, idx) => {
+                  const draft = getUjianDraft(m.siswa_id);
+                  return (
+                    <div
+                      key={m.siswa_id}
+                      className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="font-semibold text-sm text-slate-900">
+                          {idx + 1}. {m.profiles?.nama_lengkap ?? m.siswa_id}
+                        </div>
+                        <select
+                          value={draft.status}
+                          onChange={(e) =>
+                            updateUjianDraft(
+                              m.siswa_id,
+                              "status",
+                              e.target.value
+                            )
+                          }
+                          className={`rounded-lg border px-3 py-1 text-xs font-semibold ${
+                            draft.status === "Lulus"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : draft.status === "Mengulang"
+                              ? "bg-amber-50 text-amber-700 border-amber-200"
+                              : "bg-slate-100 text-slate-600 border-slate-200"
+                          }`}
+                        >
+                          <option value="Belum Ujian">Belum Ujian</option>
+                          <option value="Lulus">Lulus / Naik Level</option>
+                          <option value="Mengulang">Perlu Mengulang</option>
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <input
+                          type="text"
+                          placeholder="Materi / Jilid uji (misal: Jilid 2)"
+                          value={draft.materi_ujian}
+                          onChange={(e) =>
+                            updateUjianDraft(
+                              m.siswa_id,
+                              "materi_ujian",
+                              e.target.value
+                            )
+                          }
+                          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          placeholder="Nilai (0-100)"
+                          value={draft.nilai}
+                          onChange={(e) =>
+                            updateUjianDraft(
+                              m.siswa_id,
+                              "nilai",
+                              e.target.value
+                            )
+                          }
+                          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                        />
+                        <input
+                          type="date"
+                          value={draft.tanggal_ujian}
+                          onChange={(e) =>
+                            updateUjianDraft(
+                              m.siswa_id,
+                              "tanggal_ujian",
+                              e.target.value
+                            )
+                          }
+                          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Catatan ujian (opsional)"
+                          value={draft.catatan}
+                          onChange={(e) =>
+                            updateUjianDraft(
+                              m.siswa_id,
+                              "catatan",
+                              e.target.value
+                            )
+                          }
+                          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={handleSaveUjian}
+              disabled={savingUjian || members.length === 0}
+              className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+            >
+              {savingUjian ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Save className="w-4 h-4" />
+              )}
+              <span>
+                {savingUjian ? "Menyimpan..." : `Simpan Nilai ${jenisUjian}`}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: RAPOR */}
+      {activeTab === "rapor" && (
+        <div className="space-y-5">
+          {renderKelompokSelector()}
+
+          <div className="rounded-2xl bg-white p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">
+                  Rapor Capaian — {activeKelompok?.nama_kelompok ?? "-"}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Ringkasan otomatis dari seluruh catatan pertemuan siswa
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-900"
+              >
+                <Printer className="w-4 h-4" />
+                <span>Cetak / PDF</span>
+              </button>
+            </div>
+
+            {members.length === 0 ? (
+              <p className="text-sm text-slate-500">
+                Belum ada siswa di kelompok ini.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3">Nama Siswa</th>
+                      <th className="px-4 py-3">Pertemuan</th>
+                      <th className="px-4 py-3">Hadir</th>
+                      <th className="px-4 py-3">Capaian Terakhir</th>
+                      <th className="px-4 py-3">Nilai Harian</th>
+                      <th className="px-4 py-3">Hasil Ujian</th>
+                      <th className="px-4 py-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {members.map((m) => {
+                      const catatanSiswa = pencatatanList.filter(
+                        (c) => c.siswa_id === m.siswa_id
+                      );
+                      const ujianSiswa = ujianList.filter(
+                        (u) =>
+                          u.kelompok_id === selectedKelompokId &&
+                          u.siswa_id === m.siswa_id &&
+                          u.status !== "Belum Ujian"
+                      );
+                      const hadirCount = catatanSiswa.filter(
+                        (c) => c.kehadiran === "Hadir"
+                      ).length;
+                      const latest = catatanSiswa[0];
+
+                      return (
+                        <tr key={m.siswa_id}>
+                          <td className="px-4 py-3 font-semibold text-slate-900">
+                            {m.profiles?.nama_lengkap ?? m.siswa_id}
+                          </td>
+                          <td className="px-4 py-3">{catatanSiswa.length}</td>
+                          <td className="px-4 py-3">{hadirCount}</td>
+                          <td className="px-4 py-3">
+                            {latest
+                              ? `${latest.jilid_atau_surat ?? "-"} ${
+                                  latest.halaman_atau_ayat
+                                    ? `(${latest.halaman_atau_ayat})`
+                                    : ""
+                                }`
+                              : "-"}
+                          </td>
+                          <td className="px-4 py-3 font-bold">
+                            {latest?.nilai_bacaan ?? "-"}
+                          </td>
+                          <td className="px-4 py-3 text-xs">
+                            {ujianSiswa.length === 0
+                              ? "Belum Ujian"
+                              : ujianSiswa
+                                  .map(
+                                    (u) =>
+                                      `${u.jenis_ujian}: ${u.nilai ?? "-"} (${
+                                        u.status
+                                      })`
+                                  )
+                                  .join(", ")}
+                          </td>
+                          <td className="px-4 py-3">
+                            {latest?.status ? (
+                              <span
+                                className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
+                                  latest.status === "Lanjut"
+                                    ? "bg-emerald-50 text-emerald-700"
+                                    : "bg-amber-50 text-amber-700"
+                                }`}
+                              >
+                                {latest.status}
+                              </span>
+                            ) : (
+                              "-"
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
