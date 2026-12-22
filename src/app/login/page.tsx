@@ -25,25 +25,32 @@ export default function LoginPage() {
     setLoading(true);
     setErrorMsg(null);
 
-    const raw = username.trim().toLowerCase();
-    const resolvedEmail = raw.includes("@")
-      ? raw
-      : USERNAME_ALIAS[raw] ?? `${raw}@albanna.sch.id`;
+    try {
+      const raw = username.trim().toLowerCase();
+      const resolvedEmail = raw.includes("@")
+        ? raw
+        : USERNAME_ALIAS[raw] ?? `${raw}@albanna.sch.id`;
 
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({
-      email: resolvedEmail,
-      password,
-    });
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithPassword({
+        email: resolvedEmail,
+        password,
+      });
 
-    if (error) {
-      setErrorMsg("Username atau kata sandi salah. Silakan coba lagi.");
+      if (error) {
+        setErrorMsg("Username atau kata sandi salah. Silakan coba lagi.");
+        return;
+      }
+
+      router.push("/dashboard");
+      router.refresh();
+    } catch {
+      setErrorMsg(
+        "Gagal terhubung ke server. Pastikan konfigurasi Supabase sudah benar."
+      );
+    } finally {
       setLoading(false);
-      return;
     }
-
-    router.push("/dashboard");
-    router.refresh();
   }
 
   return (
@@ -90,7 +97,7 @@ export default function LoginPage() {
                 autoCorrect="off"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="yuda / ghofta / alin / admin"
+                placeholder="masukkan nama"
                 className="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
               />
             </div>
