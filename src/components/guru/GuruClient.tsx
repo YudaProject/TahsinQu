@@ -16,7 +16,6 @@ import {
   Megaphone,
   Printer,
   Save,
-  Search,
   Users,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -110,7 +109,7 @@ export function GuruClient({
   const [expandedPertemuanId, setExpandedPertemuanId] = useState<string | null>(
     null
   );
-  const [searchSiswa, setSearchSiswa] = useState("");
+  const [selectedSiswaFilter, setSelectedSiswaFilter] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -127,11 +126,9 @@ export function GuruClient({
   const members = anggotaList.filter(
     (a) => a.kelompok_id === selectedKelompokId
   );
-  const filteredMembers = members.filter((m) =>
-    (m.profiles?.nama_lengkap ?? "")
-      .toLowerCase()
-      .includes(searchSiswa.trim().toLowerCase())
-  );
+  const filteredMembers = selectedSiswaFilter
+    ? members.filter((m) => m.siswa_id === selectedSiswaFilter)
+    : members;
   const riwayat = pertemuanList.filter(
     (p) => p.kelompok_id === selectedKelompokId
   );
@@ -350,7 +347,7 @@ export function GuruClient({
             type="button"
             onClick={() => {
               setSelectedKelompokId(k.id);
-              setSearchSiswa("");
+              setSelectedSiswaFilter("");
               setMessage(null);
             }}
             className={`rounded-xl px-4 py-2.5 text-left border transition-colors ${
@@ -577,20 +574,29 @@ export function GuruClient({
                     </p>
                   ) : (
                     <div className="space-y-4">
-                      <div className="relative">
-                        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                        <input
-                          type="text"
-                          value={searchSiswa}
-                          onChange={(e) => setSearchSiswa(e.target.value)}
-                          placeholder={`Cari nama siswa (${members.length} siswa)...`}
-                          className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
-                        />
+                      <div>
+                        <select
+                          value={selectedSiswaFilter}
+                          onChange={(e) =>
+                            setSelectedSiswaFilter(e.target.value)
+                          }
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                        >
+                          <option value="">
+                            -- Tampilkan Semua Siswa ({members.length} siswa) --
+                          </option>
+                          {members.map((m, idx) => (
+                            <option key={m.siswa_id} value={m.siswa_id}>
+                              {idx + 1}.{" "}
+                              {m.profiles?.nama_lengkap ?? m.siswa_id}
+                            </option>
+                          ))}
+                        </select>
                       </div>
 
                       {filteredMembers.length === 0 ? (
                         <p className="text-sm text-slate-500 py-2">
-                          Tidak ada siswa dengan nama &ldquo;{searchSiswa}&rdquo;.
+                          Siswa tidak ditemukan.
                         </p>
                       ) : (
                         filteredMembers.map((m) => {
