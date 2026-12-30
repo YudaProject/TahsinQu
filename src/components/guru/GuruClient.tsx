@@ -133,8 +133,33 @@ export function GuruClient({
     (p) => p.kelompok_id === selectedKelompokId
   );
 
+  function getLastRecord(siswaId: string) {
+    const kelompokPertemuanMap = new Map(
+      riwayat.map((p) => [p.id, p.tanggal])
+    );
+    const records = pencatatanList
+      .filter((c) => c.siswa_id === siswaId && kelompokPertemuanMap.has(c.pertemuan_id))
+      .map((c) => ({
+        ...c,
+        tanggal: kelompokPertemuanMap.get(c.pertemuan_id) ?? "",
+      }))
+      .sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+    return records[0] ?? null;
+  }
+
   function getEntry(siswaId: string): SiswaEntry {
-    return entries[siswaId] ?? DEFAULT_ENTRY;
+    if (entries[siswaId]) return entries[siswaId];
+
+    const last = getLastRecord(siswaId);
+    if (!last) return DEFAULT_ENTRY;
+
+    return {
+      ...DEFAULT_ENTRY,
+      jenis_setoran: last.jenis_setoran ?? "Ziyadah",
+      jilid_atau_surat: last.jilid_atau_surat ?? "",
+      halaman_atau_ayat:
+        last.status === "Ulang" ? last.halaman_atau_ayat ?? "" : "",
+    };
   }
 
   function updateEntry(
@@ -604,6 +629,7 @@ export function GuruClient({
                             (item) => item.siswa_id === m.siswa_id
                           );
                           const entry = getEntry(m.siswa_id);
+                          const lastRecord = getLastRecord(m.siswa_id);
                           const isTahsin = activeKelompok.level <= 2;
                           const isTahfidz = activeKelompok.level === 4;
 
@@ -612,11 +638,31 @@ export function GuruClient({
                               key={m.siswa_id}
                               className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
                             >
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <h3 className="font-semibold text-slate-900 text-sm sm:text-base">
-                                  {idx + 1}.{" "}
-                                  {m.profiles?.nama_lengkap ?? m.siswa_id}
-                                </h3>
+                              <div className="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                  <h3 className="font-semibold text-slate-900 text-sm sm:text-base">
+                                    {idx + 1}.{" "}
+                                    {m.profiles?.nama_lengkap ?? m.siswa_id}
+                                  </h3>
+                                  {lastRecord && (
+                                    <p
+                                      className={`mt-1 inline-block rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                                        lastRecord.status === "Ulang"
+                                          ? "bg-amber-50 text-amber-800 border border-amber-200"
+                                          : "bg-slate-100 text-slate-600 border border-slate-200"
+                                      }`}
+                                    >
+                                      {lastRecord.status === "Ulang"
+                                        ? `Ulang materi lalu (${lastRecord.tanggal}): `
+                                        : `Terakhir (${lastRecord.tanggal}): `}
+                                      {lastRecord.jilid_atau_surat ?? "-"}{" "}
+                                      {lastRecord.halaman_atau_ayat
+                                        ? `(${lastRecord.halaman_atau_ayat})`
+                                        : ""}{" "}
+                                      • Nilai {lastRecord.nilai_bacaan ?? "-"}
+                                    </p>
+                                  )}
+                                </div>
                                 <div className="flex flex-wrap gap-1">
                                   {(
                                     ["Hadir", "Izin", "Sakit", "Alpa"] as const
