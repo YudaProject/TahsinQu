@@ -473,98 +473,402 @@ export function GuruClient({
       </nav>
 
       {/* TAB 1: DASHBOARD */}
-      {activeTab === "dashboard" && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm flex items-center justify-between">
-              <div>
-                <p className="text-xs text-slate-500">Kelompok Diampu</p>
-                <p className="text-3xl font-bold text-slate-900 mt-1">
-                  {kelompokList.length}
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-teal-50 text-teal-700">
-                <BookOpen className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm flex items-center justify-between">
-              <div>
-                <p className="text-xs text-slate-500">Total Siswa Binaan</p>
-                <p className="text-3xl font-bold text-slate-900 mt-1">
-                  {anggotaList.length}
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-sky-50 text-sky-700">
-                <Users className="w-5 h-5" />
-              </div>
-            </div>
-            <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm flex items-center justify-between">
-              <div>
-                <p className="text-xs text-slate-500">Pertemuan Tercatat</p>
-                <p className="text-3xl font-bold text-slate-900 mt-1">
-                  {pertemuanList.length}
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-amber-50 text-amber-700">
-                <ClipboardList className="w-5 h-5" />
-              </div>
-            </div>
-          </div>
+      {activeTab === "dashboard" && (() => {
+        const totalCatatan = pencatatanList.length;
+        const totalHadir = pencatatanList.filter(
+          (c) => c.kehadiran === "Hadir"
+        ).length;
+        const totalLanjut = pencatatanList.filter(
+          (c) => c.status === "Lanjut"
+        ).length;
+        const totalUlang = pencatatanList.filter(
+          (c) => c.status === "Ulang"
+        ).length;
+        const hadirPct =
+          totalCatatan > 0 ? Math.round((totalHadir / totalCatatan) * 100) : 0;
+        const lanjutPct =
+          totalCatatan > 0 ? Math.round((totalLanjut / totalCatatan) * 100) : 0;
 
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => setActiveTab("kelompok")}
-              className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 transition-colors"
-            >
-              <ClipboardList className="w-4 h-4" />
-              <span>Catat Pertemuan Hari Ini</span>
-            </button>
-            <Link
-              href="/rekap"
-              className="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
-            >
-              <BarChart3 className="w-4 h-4 text-teal-700" />
-              <span>Lihat Rekap Capaian</span>
-            </Link>
-          </div>
+        const nilaiA = pencatatanList.filter((c) => c.nilai_bacaan === "A").length;
+        const nilaiB = pencatatanList.filter((c) => c.nilai_bacaan === "B").length;
+        const nilaiC = pencatatanList.filter((c) => c.nilai_bacaan === "C").length;
 
-          <section className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-3">
-            <div className="flex items-center gap-2">
-              <Megaphone className="w-5 h-5 text-teal-700" />
-              <h2 className="font-bold text-slate-900">
-                Pengumuman &amp; Jadwal Ujian
-              </h2>
+        const ujianLulus = ujianList.filter((u) => u.status === "Lulus").length;
+        const ujianMengulang = ujianList.filter(
+          (u) => u.status === "Mengulang"
+        ).length;
+
+        // Siswa yang pertemuan terakhirnya berstatus Ulang
+        const siswaPerluPerhatian = anggotaList
+          .map((m) => {
+            const kel = kelompokList.find((k) => k.id === m.kelompok_id);
+            const pertemuanMap = new Map(
+              pertemuanList
+                .filter((p) => p.kelompok_id === m.kelompok_id)
+                .map((p) => [p.id, p.tanggal])
+            );
+            const recs = pencatatanList
+              .filter(
+                (c) => c.siswa_id === m.siswa_id && pertemuanMap.has(c.pertemuan_id)
+              )
+              .map((c) => ({
+                ...c,
+                tanggal: pertemuanMap.get(c.pertemuan_id) ?? "",
+              }))
+              .sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+            const latest = recs[0];
+            if (!latest || latest.status !== "Ulang") return null;
+            return {
+              siswaId: m.siswa_id,
+              nama: m.profiles?.nama_lengkap ?? m.siswa_id,
+              kelompokId: m.kelompok_id,
+              kelompokNama: kel?.nama_kelompok ?? "-",
+              materi: `${latest.jilid_atau_surat ?? "-"} ${
+                latest.halaman_atau_ayat ? `(${latest.halaman_atau_ayat})` : ""
+              }`,
+              tanggal: latest.tanggal,
+            };
+          })
+          .filter((x): x is NonNullable<typeof x> => x !== null);
+
+        return (
+          <div className="space-y-6">
+            {/* Banner Aksi Cepat */}
+            <div className="rounded-2xl bg-gradient-to-r from-teal-800 via-teal-700 to-emerald-700 text-white p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">
+                  Ringkasan Pembelajaran Tahsin
+                </span>
+                <h2 className="text-xl sm:text-2xl font-bold">
+                  Dashboard Guru Tahsin
+                </h2>
+                <p className="text-xs sm:text-sm text-teal-100">
+                  Mengampu <b>{kelompokList.length} kelompok</b> dengan total{" "}
+                  <b>{anggotaList.length} siswa binaan</b> •{" "}
+                  <b>{pertemuanList.length} pertemuan</b> tercatat.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("kelompok")}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-teal-800 shadow hover:bg-teal-50 transition-colors"
+                >
+                  <ClipboardList className="w-4 h-4" />
+                  <span>Catat Pertemuan</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("rekap")}
+                  className="inline-flex items-center gap-2 rounded-xl bg-teal-900/40 border border-white/20 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-900/60 transition-colors"
+                >
+                  <BarChart3 className="w-4 h-4" />
+                  <span>Rekap Progres</span>
+                </button>
+              </div>
             </div>
-            {pengumumanList.length === 0 ? (
-              <p className="text-sm text-slate-500">Belum ada pengumuman.</p>
-            ) : (
-              <div className="space-y-2.5">
-                {pengumumanList.map((p) => (
-                  <div
-                    key={p.id}
-                    className="rounded-xl bg-slate-50 p-4 border border-slate-200 space-y-1"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="font-semibold text-slate-900 text-sm">
-                        {p.judul}
-                      </h3>
-                      {p.tanggal_ujian && (
-                        <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-700 border border-teal-200">
-                          Ujian: {p.tanggal_ujian}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs sm:text-sm text-slate-600 whitespace-pre-line">
-                      {p.isi}
-                    </p>
+
+            {/* 4 Kartu KPI Utama */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-slate-500">
+                    Kelompok &amp; Siswa
+                  </span>
+                  <div className="p-2 rounded-xl bg-teal-50 text-teal-700">
+                    <Users className="w-4 h-4" />
                   </div>
-                ))}
+                </div>
+                <div className="text-2xl font-bold text-slate-900">
+                  {anggotaList.length} Siswa
+                </div>
+                <p className="text-xs text-slate-500">
+                  Tersebar di {kelompokList.length} kelompok •{" "}
+                  {pertemuanList.length} pertemuan
+                </p>
               </div>
-            )}
-          </section>
-        </div>
-      )}
+
+              <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-slate-500">
+                    Tingkat Kehadiran
+                  </span>
+                  <div className="p-2 rounded-xl bg-sky-50 text-sky-700">
+                    <CheckCircle2 className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="text-2xl font-bold text-slate-900">
+                  {hadirPct}%
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-sky-600"
+                    style={{ width: `${hadirPct}%` }}
+                  />
+                </div>
+                <p className="text-xs text-slate-500">
+                  {totalHadir} hadir dari {totalCatatan} catatan setoran
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-slate-500">
+                    Ketuntasan Setoran
+                  </span>
+                  <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700">
+                    <BookOpen className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="text-2xl font-bold text-emerald-700">
+                  {lanjutPct}% Lanjut
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-emerald-500"
+                    style={{ width: `${lanjutPct}%` }}
+                  />
+                </div>
+                <p className="text-xs text-slate-500">
+                  {totalLanjut} lanjut • {totalUlang} mengulang
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-slate-500">
+                    Rekap Ujian
+                  </span>
+                  <div className="p-2 rounded-xl bg-amber-50 text-amber-700">
+                    <Award className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="text-2xl font-bold text-slate-900">
+                  {ujianLulus} Lulus
+                </div>
+                <p className="text-xs text-slate-500">
+                  {ujianMengulang} mengulang • dari {ujianList.length} data ujian
+                </p>
+              </div>
+            </div>
+
+            {/* Ringkasan Rinci Per Kelompok */}
+            <section className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-bold text-slate-900">
+                    Ringkasan Rinci per Kelompok
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Klik kelompok untuk langsung membuka lembar pencatatan
+                  </p>
+                </div>
+              </div>
+
+              {kelompokList.length === 0 ? (
+                <p className="text-sm text-slate-500">
+                  Belum ada kelompok yang ditugaskan.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                  {kelompokList.map((k) => {
+                    const kls = kelasList.find((c) => c.id === k.kelas_id);
+                    const kelMembers = anggotaList.filter(
+                      (a) => a.kelompok_id === k.id
+                    );
+                    const kelPertemuan = pertemuanList.filter(
+                      (p) => p.kelompok_id === k.id
+                    );
+                    const kelPertemuanIds = new Set(kelPertemuan.map((p) => p.id));
+                    const kelCatatan = pencatatanList.filter((c) =>
+                      kelPertemuanIds.has(c.pertemuan_id)
+                    );
+                    const kelLanjut = kelCatatan.filter(
+                      (c) => c.status === "Lanjut"
+                    ).length;
+                    const kelLanjutPct =
+                      kelCatatan.length > 0
+                        ? Math.round((kelLanjut / kelCatatan.length) * 100)
+                        : 0;
+                    const lastDate = kelPertemuan[0]?.tanggal ?? "Belum ada";
+
+                    return (
+                      <button
+                        key={k.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedKelompokId(k.id);
+                          setActiveTab("kelompok");
+                        }}
+                        className="text-left rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-teal-50/50 hover:border-teal-300 p-4 space-y-2.5 transition-colors"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="font-bold text-sm text-slate-900">
+                              {k.nama_kelompok}{" "}
+                              {kls ? `(${kls.nama_kelas})` : ""}
+                            </div>
+                            <p className="text-[11px] text-slate-500">
+                              {kelMembers.length} siswa • {kelPertemuan.length}{" "}
+                              pertemuan
+                            </p>
+                          </div>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold border ${
+                              LEVEL_BADGE_CLASSES[k.level]
+                            }`}
+                          >
+                            {LEVEL_LABELS[k.level]}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-200/70">
+                          <span className="text-slate-500">
+                            Terakhir: <b>{lastDate}</b>
+                          </span>
+                          <span className="font-semibold text-teal-700">
+                            Lanjut {kelLanjutPct}%
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* 2 Kolom Informasi Rinci: Perlu Perhatian + Sebaran Nilai & Pengumuman */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Siswa Perlu Pendampingan (Status Ulang) */}
+              <section className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-bold text-slate-900">
+                    Siswa Perlu Mengulang ({siswaPerluPerhatian.length})
+                  </h3>
+                  <span className="text-xs text-amber-700 font-medium bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                    Pertemuan Terakhir
+                  </span>
+                </div>
+
+                {siswaPerluPerhatian.length === 0 ? (
+                  <p className="text-sm text-slate-500 py-4 text-center">
+                    Semua siswa yang sudah setor berstatus Lanjut.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto pr-1">
+                    {siswaPerluPerhatian.map((s) => (
+                      <div
+                        key={`${s.kelompokId}-${s.siswaId}`}
+                        className="py-2.5 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div>
+                          <div className="font-semibold text-slate-900">
+                            {s.nama}
+                          </div>
+                          <div className="text-slate-500">
+                            {s.kelompokNama} • {s.materi}
+                          </div>
+                        </div>
+                        <span className="rounded-md bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 font-medium shrink-0">
+                          {s.tanggal}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {/* Sebaran Kualitas Bacaan & Pengumuman */}
+              <div className="space-y-6">
+                <section className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-3">
+                  <h3 className="font-bold text-slate-900">
+                    Sebaran Kualitas Bacaan
+                  </h3>
+                  <div className="space-y-2.5 text-xs">
+                    {[
+                      {
+                        label: "Nilai A (Lancar)",
+                        count: nilaiA,
+                        color: "bg-emerald-500",
+                      },
+                      {
+                        label: "Nilai B (Cukup)",
+                        count: nilaiB,
+                        color: "bg-sky-500",
+                      },
+                      {
+                        label: "Nilai C (Perlu Bimbingan)",
+                        count: nilaiC,
+                        color: "bg-amber-500",
+                      },
+                    ].map((item) => {
+                      const pct =
+                        totalCatatan > 0
+                          ? Math.round((item.count / totalCatatan) * 100)
+                          : 0;
+                      return (
+                        <div key={item.label}>
+                          <div className="flex justify-between mb-1">
+                            <span className="text-slate-700 font-medium">
+                              {item.label}
+                            </span>
+                            <span className="text-slate-600">
+                              <b>{item.count}</b> ({pct}%)
+                            </span>
+                          </div>
+                          <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${item.color}`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                <section className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Megaphone className="w-5 h-5 text-teal-700" />
+                    <h3 className="font-bold text-slate-900">
+                      Pengumuman &amp; Jadwal Ujian
+                    </h3>
+                  </div>
+                  {pengumumanList.length === 0 ? (
+                    <p className="text-sm text-slate-500">
+                      Belum ada pengumuman.
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {pengumumanList.map((p) => (
+                        <div
+                          key={p.id}
+                          className="rounded-xl bg-slate-50 p-3.5 border border-slate-200 space-y-1"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h4 className="font-semibold text-slate-900 text-sm">
+                              {p.judul}
+                            </h4>
+                            {p.tanggal_ujian && (
+                              <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-700 border border-teal-200">
+                                Ujian: {p.tanggal_ujian}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-600 whitespace-pre-line">
+                            {p.isi}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* TAB 2: DATA KELOMPOK (PENCATATAN & RIWAYAT) */}
       {activeTab === "kelompok" && (
