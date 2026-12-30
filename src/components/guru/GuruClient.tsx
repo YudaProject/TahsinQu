@@ -68,7 +68,7 @@ interface GuruClientProps {
   pengumumanList: Pengumuman[];
 }
 
-type GuruTab = "dashboard" | "kelompok" | "ujian" | "rapor";
+type GuruTab = "dashboard" | "kelompok" | "rekap" | "ujian" | "rapor";
 
 const DEFAULT_ENTRY: SiswaEntry = {
   kehadiran: "Hadir",
@@ -110,6 +110,10 @@ export function GuruClient({
     null
   );
   const [selectedSiswaFilter, setSelectedSiswaFilter] = useState("");
+  const [expandedRekapSiswaId, setExpandedRekapSiswaId] = useState<
+    string | null
+  >(null);
+  const [rekapSiswaFilter, setRekapSiswaFilter] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -346,17 +350,40 @@ export function GuruClient({
     router.refresh();
   }
 
-  const tabs: { key: GuruTab; label: string; icon: React.ReactNode }[] = [
-    { key: "dashboard", label: "Dashboard", icon: <Home className="w-4 h-4" /> },
+  const tabs: {
+    key: GuruTab;
+    label: string;
+    mobileLabel: string;
+    icon: React.ReactNode;
+  }[] = [
+    {
+      key: "dashboard",
+      label: "Dashboard",
+      mobileLabel: "Home",
+      icon: <Home className="w-4 h-4" />,
+    },
     {
       key: "kelompok",
       label: "Data Kelompok",
+      mobileLabel: "Kelompok",
       icon: <BookOpen className="w-4 h-4" />,
     },
-    { key: "ujian", label: "Ujian", icon: <Award className="w-4 h-4" /> },
+    {
+      key: "rekap",
+      label: "Rekap Pertemuan",
+      mobileLabel: "Rekap",
+      icon: <BarChart3 className="w-4 h-4" />,
+    },
+    {
+      key: "ujian",
+      label: "Ujian",
+      mobileLabel: "Ujian",
+      icon: <Award className="w-4 h-4" />,
+    },
     {
       key: "rapor",
       label: "Rapor",
+      mobileLabel: "Rapor",
       icon: <FileSpreadsheet className="w-4 h-4" />,
     },
   ];
@@ -429,18 +456,18 @@ export function GuruClient({
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-4 px-1 py-1.5">
+      <nav className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-5 px-1 py-1.5">
         {tabs.map((t) => (
           <button
             key={t.key}
             type="button"
             onClick={() => setActiveTab(t.key)}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[11px] font-medium ${
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 rounded-lg text-[10px] font-medium ${
               activeTab === t.key ? "text-teal-700" : "text-slate-500"
             }`}
           >
             {t.icon}
-            <span className="truncate max-w-full px-1">{t.label}</span>
+            <span className="truncate max-w-full px-0.5">{t.mobileLabel}</span>
           </button>
         ))}
       </nav>
@@ -920,7 +947,226 @@ export function GuruClient({
         </div>
       )}
 
-      {/* TAB 3: UJIAN */}
+      {/* TAB 3: REKAP PERTEMUAN & PROGRES SISWA */}
+      {activeTab === "rekap" && (
+        <div className="space-y-4">
+          {renderKelompokSelector()}
+
+          <div className="rounded-2xl bg-white p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                  Rekap Pertemuan &amp; Progres —{" "}
+                  {activeKelompok?.nama_kelompok ?? "-"}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Ringkasan kehadiran, ketuntasan, dan perkembangan materi tiap
+                  siswa
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <select
+                  value={rekapSiswaFilter}
+                  onChange={(e) => setRekapSiswaFilter(e.target.value)}
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm"
+                >
+                  <option value="">Semua Siswa ({members.length})</option>
+                  {members.map((m, idx) => (
+                    <option key={m.siswa_id} value={m.siswa_id}>
+                      {idx + 1}. {m.profiles?.nama_lengkap ?? m.siswa_id}
+                    </option>
+                  ))}
+                </select>
+                <Link
+                  href="/rekap"
+                  className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50 whitespace-nowrap"
+                >
+                  Export CSV
+                </Link>
+              </div>
+            </div>
+
+            {members.length === 0 ? (
+              <p className="text-sm text-slate-500">
+                Belum ada siswa di kelompok ini.
+              </p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {(rekapSiswaFilter
+                  ? members.filter((m) => m.siswa_id === rekapSiswaFilter)
+                  : members
+                ).map((m, idx) => {
+                  const pertemuanMap = new Map(
+                    riwayat.map((p) => [p.id, p.tanggal])
+                  );
+                  const records = pencatatanList
+                    .filter(
+                      (c) =>
+                        c.siswa_id === m.siswa_id &&
+                        pertemuanMap.has(c.pertemuan_id)
+                    )
+                    .map((c) => ({
+                      ...c,
+                      tanggal: pertemuanMap.get(c.pertemuan_id) ?? "",
+                    }))
+                    .sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+
+                  const total = records.length;
+                  const hadir = records.filter(
+                    (r) => r.kehadiran === "Hadir"
+                  ).length;
+                  const lanjut = records.filter(
+                    (r) => r.status === "Lanjut"
+                  ).length;
+                  const ulang = records.filter(
+                    (r) => r.status === "Ulang"
+                  ).length;
+                  const hadirPct =
+                    total > 0 ? Math.round((hadir / total) * 100) : 0;
+                  const lanjutPct =
+                    total > 0 ? Math.round((lanjut / total) * 100) : 0;
+                  const first = records[0];
+                  const latest = records[records.length - 1];
+                  const isExpanded = expandedRekapSiswaId === m.siswa_id;
+
+                  return (
+                    <div key={m.siswa_id} className="py-3 space-y-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedRekapSiswaId(
+                            isExpanded ? null : m.siswa_id
+                          )
+                        }
+                        className="w-full text-left grid grid-cols-1 lg:grid-cols-12 gap-2 lg:gap-3 items-center hover:bg-slate-50/80 rounded-xl p-2 -mx-2 transition-colors"
+                      >
+                        <div className="lg:col-span-3 min-w-0">
+                          <div className="font-semibold text-sm text-slate-900 truncate">
+                            {idx + 1}. {m.profiles?.nama_lengkap ?? m.siswa_id}
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            {total} pertemuan tercatat
+                          </div>
+                        </div>
+
+                        <div className="lg:col-span-3 grid grid-cols-2 gap-2">
+                          <div>
+                            <div className="flex justify-between text-[11px] mb-0.5">
+                              <span className="text-slate-500">Hadir</span>
+                              <span className="font-semibold text-teal-700">
+                                {hadir}/{total} ({hadirPct}%)
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-teal-600"
+                                style={{ width: `${hadirPct}%` }}
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <div className="flex justify-between text-[11px] mb-0.5">
+                              <span className="text-slate-500">Lanjut</span>
+                              <span className="font-semibold text-emerald-700">
+                                {lanjutPct}%
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-emerald-500"
+                                style={{ width: `${lanjutPct}%` }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="lg:col-span-4 text-xs text-slate-700 truncate">
+                          {first && latest ? (
+                            <>
+                              <span className="text-slate-400">
+                                {first.jilid_atau_surat ?? "-"}{" "}
+                                {first.halaman_atau_ayat
+                                  ? `(${first.halaman_atau_ayat})`
+                                  : ""}
+                              </span>
+                              <span className="mx-1.5 text-slate-400">→</span>
+                              <span className="font-semibold text-teal-800">
+                                {latest.jilid_atau_surat ?? "-"}{" "}
+                                {latest.halaman_atau_ayat
+                                  ? `(${latest.halaman_atau_ayat})`
+                                  : ""}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-slate-400">
+                              Belum ada setoran
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="lg:col-span-2 flex items-center justify-between lg:justify-end gap-2 text-xs">
+                          <span className="text-slate-500">
+                            Ulang: <b>{ulang}x</b>
+                          </span>
+                          {latest?.status ? (
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                latest.status === "Lanjut"
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : "bg-amber-50 text-amber-700"
+                              }`}
+                            >
+                              {latest.nilai_bacaan ?? "-"} • {latest.status}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">-</span>
+                          )}
+                        </div>
+                      </button>
+
+                      {isExpanded && (
+                        <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs space-y-1.5">
+                          {records.length === 0 ? (
+                            <p className="text-slate-500">
+                              Belum ada riwayat pertemuan.
+                            </p>
+                          ) : (
+                            [...records].reverse().map((r) => (
+                              <div
+                                key={r.id}
+                                className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 last:border-0 pb-1 last:pb-0"
+                              >
+                                <span className="font-medium text-slate-700">
+                                  {r.tanggal} • {r.kehadiran}
+                                </span>
+                                <span className="text-slate-600">
+                                  {r.jenis_setoran
+                                    ? `${r.jenis_setoran}: `
+                                    : ""}
+                                  {r.jilid_atau_surat ?? "-"}{" "}
+                                  {r.halaman_atau_ayat
+                                    ? `(${r.halaman_atau_ayat})`
+                                    : ""}{" "}
+                                  • Nilai <b>{r.nilai_bacaan ?? "-"}</b> •{" "}
+                                  <b>{r.status ?? "-"}</b>
+                                  {r.catatan ? ` (${r.catatan})` : ""}
+                                </span>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: UJIAN */}
       {activeTab === "ujian" && (
         <div className="space-y-5">
           {renderKelompokSelector()}
