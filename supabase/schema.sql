@@ -100,6 +100,10 @@ create policy "User melihat profil sendiri atau admin/guru melihat semua"
   on public.profiles for select
   using (auth.uid() = id or public.get_my_role() in ('admin', 'guru'));
 
+create policy "User login dapat melihat profil guru"
+  on public.profiles for select
+  using (role = 'guru' and auth.role() = 'authenticated');
+
 create policy "Admin kelola semua profil"
   on public.profiles for all
   using (public.get_my_role() = 'admin');
