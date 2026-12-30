@@ -74,10 +74,6 @@ export default function HomePage() {
       <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10">
         <div className="rounded-3xl bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-700 text-white p-6 sm:p-10 shadow-lg relative overflow-hidden">
           <div className="max-w-2xl space-y-4 relative z-10">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur-sm border border-white/20">
-              <Smartphone className="w-3.5 h-3.5" />
-              <span>Web App &amp; PWA — Bisa Di-install di HP</span>
-            </div>
             <h2 className="text-2xl sm:text-4xl font-bold leading-tight">
               Manajemen Tahsin &amp; Tahfidz Siswa SMPIT Al Banna
             </h2>
