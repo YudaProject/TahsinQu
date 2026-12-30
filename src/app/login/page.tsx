@@ -36,7 +36,7 @@ const INTERNAL_USERS = [
 export default function LoginPage() {
   const [mode, setMode] = useState<"staff" | "siswa">("staff");
   const [selectedStaffId, setSelectedStaffId] = useState<string>("yuda");
-  const [siswaUsername, setSiswaUsername] = useState("");
+  const [siswaNis, setSiswaNis] = useState("");
   const [pin, setPin] = useState("");
   const [showPin, setShowPin] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -51,21 +51,26 @@ export default function LoginPage() {
     setErrorMsg(null);
 
     try {
-      let resolvedEmail = selectedStaff.email as string;
+      const resolvedEmail =
+        mode === "siswa"
+          ? `nis.${siswaNis.trim()}@siswa.albanna.sch.id`
+          : (selectedStaff.email as string);
 
-      if (mode === "siswa") {
-        const raw = siswaUsername.trim().toLowerCase();
-        resolvedEmail = raw.includes("@") ? raw : `${raw}@albanna.sch.id`;
-      }
+      const resolvedPassword =
+        mode === "siswa" ? "TahsinSiswa2026!" : pin;
 
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithPassword({
         email: resolvedEmail,
-        password: pin,
+        password: resolvedPassword,
       });
 
       if (error) {
-        setErrorMsg("PIN atau kata sandi salah. Silakan coba lagi.");
+        setErrorMsg(
+          mode === "siswa"
+            ? "NIS tidak ditemukan. Pastikan NIS sesuai Data Induk."
+            : "PIN atau kata sandi salah. Silakan coba lagi."
+        );
         return;
       }
 
@@ -180,64 +185,61 @@ export default function LoginPage() {
           ) : (
             <div className="space-y-1.5">
               <label
-                htmlFor="siswa-username"
+                htmlFor="siswa-nis"
                 className="block text-sm font-medium text-slate-700"
               >
-                Username Siswa
+                NIS Siswa
               </label>
               <div className="relative">
                 <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
-                  id="siswa-username"
+                  id="siswa-nis"
                   type="text"
+                  inputMode="numeric"
                   required
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  value={siswaUsername}
-                  onChange={(e) => setSiswaUsername(e.target.value)}
-                  placeholder="masukkan nama (misal: siswa001)"
+                  value={siswaNis}
+                  onChange={(e) => setSiswaNis(e.target.value)}
+                  placeholder="Masukkan NIS (misal: 0512)"
                   className="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                 />
               </div>
             </div>
           )}
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="pin"
-              className="block text-sm font-medium text-slate-700"
-            >
-              {mode === "staff"
-                ? `PIN untuk ${selectedStaff.label}`
-                : "PIN / Kata Sandi"}
-            </label>
-            <div className="relative">
-              <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                id="pin"
-                type={showPin ? "text" : "password"}
-                required
-                value={pin}
-                onChange={(e) => setPin(e.target.value)}
-                placeholder={
-                  mode === "staff" ? "Masukkan PIN" : "Masukkan kata sandi"
-                }
-                className="w-full rounded-xl border border-slate-300 pl-10 pr-10 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPin((prev) => !prev)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                aria-label="Tampilkan atau sembunyikan PIN"
+          {mode === "staff" && (
+            <div className="space-y-1.5">
+              <label
+                htmlFor="pin"
+                className="block text-sm font-medium text-slate-700"
               >
-                {showPin ? (
-                  <EyeOff className="w-4 h-4" />
-                ) : (
-                  <Eye className="w-4 h-4" />
-                )}
-              </button>
+                PIN untuk {selectedStaff.label}
+              </label>
+              <div className="relative">
+                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  id="pin"
+                  type={showPin ? "text" : "password"}
+                  required
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value)}
+                  placeholder="Masukkan PIN"
+                  className="w-full rounded-xl border border-slate-300 pl-10 pr-10 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPin((prev) => !prev)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  aria-label="Tampilkan atau sembunyikan PIN"
+                >
+                  {showPin ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
           <button
             type="submit"
