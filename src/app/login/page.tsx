@@ -3,22 +3,47 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Loader2, Lock, User } from "lucide-react";
+import { Eye, EyeOff, GraduationCap, KeyRound, Loader2, ShieldCheck, User } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-const USERNAME_ALIAS: Record<string, string> = {
-  alin: "tina@albanna.sch.id",
-};
+const INTERNAL_USERS = [
+  {
+    id: "yuda",
+    label: "Pak Yuda",
+    roleLabel: "Guru",
+    email: "yuda@albanna.sch.id",
+  },
+  {
+    id: "ghofta",
+    label: "Bu Ghofta",
+    roleLabel: "Guru",
+    email: "ghofta@albanna.sch.id",
+  },
+  {
+    id: "alin",
+    label: "Bu Alin",
+    roleLabel: "Guru",
+    email: "tina@albanna.sch.id",
+  },
+  {
+    id: "admin",
+    label: "Admin",
+    roleLabel: "Admin",
+    email: "admin@albanna.sch.id",
+  },
+] as const;
 
 export default function LoginPage() {
-  const router = useRouter();
-
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [mode, setMode] = useState<"staff" | "siswa">("staff");
+  const [selectedStaffId, setSelectedStaffId] = useState<string>("yuda");
+  const [siswaUsername, setSiswaUsername] = useState("");
+  const [pin, setPin] = useState("");
+  const [showPin, setShowPin] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const selectedStaff =
+    INTERNAL_USERS.find((u) => u.id === selectedStaffId) ?? INTERNAL_USERS[0];
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -26,24 +51,25 @@ export default function LoginPage() {
     setErrorMsg(null);
 
     try {
-      const raw = username.trim().toLowerCase();
-      const resolvedEmail = raw.includes("@")
-        ? raw
-        : USERNAME_ALIAS[raw] ?? `${raw}@albanna.sch.id`;
+      let resolvedEmail = selectedStaff.email as string;
+
+      if (mode === "siswa") {
+        const raw = siswaUsername.trim().toLowerCase();
+        resolvedEmail = raw.includes("@") ? raw : `${raw}@albanna.sch.id`;
+      }
 
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithPassword({
         email: resolvedEmail,
-        password,
+        password: pin,
       });
 
       if (error) {
-        setErrorMsg("Username atau kata sandi salah. Silakan coba lagi.");
+        setErrorMsg("PIN atau kata sandi salah. Silakan coba lagi.");
         return;
       }
 
-      router.push("/dashboard");
-      router.refresh();
+      window.location.assign("/dashboard");
     } catch {
       setErrorMsg(
         "Gagal terhubung ke server. Pastikan konfigurasi Supabase sudah benar."
@@ -60,8 +86,8 @@ export default function LoginPage() {
           <Image
             src="/logo.png"
             alt="Logo Tahsin SMPIT Al Banna"
-            width={68}
-            height={68}
+            width={64}
+            height={64}
             className="rounded-2xl object-contain border border-slate-200 p-1 bg-white shadow-sm"
             priority
           />
@@ -73,6 +99,40 @@ export default function LoginPage() {
           </p>
         </div>
 
+        {/* Mode Switcher: Guru/Admin vs Siswa */}
+        <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setMode("staff");
+              setErrorMsg(null);
+            }}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs sm:text-sm font-semibold transition-colors ${
+              mode === "staff"
+                ? "bg-white text-teal-800 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4" />
+            <span>Guru &amp; Admin</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode("siswa");
+              setErrorMsg(null);
+            }}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs sm:text-sm font-semibold transition-colors ${
+              mode === "siswa"
+                ? "bg-white text-teal-800 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <GraduationCap className="w-4 h-4" />
+            <span>Siswa</span>
+          </button>
+        </div>
+
         {errorMsg && (
           <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
             {errorMsg}
@@ -80,54 +140,97 @@ export default function LoginPage() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="username"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Username
-            </label>
-            <div className="relative">
-              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                id="username"
-                type="text"
-                required
-                autoCapitalize="none"
-                autoCorrect="off"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="masukkan nama"
-                className="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
-              />
+          {mode === "staff" ? (
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-slate-700">
+                Pilih Nama Anda
+              </label>
+              <div className="grid grid-cols-2 gap-2.5">
+                {INTERNAL_USERS.map((u) => {
+                  const active = u.id === selectedStaffId;
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedStaffId(u.id);
+                        setErrorMsg(null);
+                      }}
+                      className={`rounded-xl border px-3 py-2.5 text-left transition-all ${
+                        active
+                          ? "border-teal-600 bg-teal-50/80 ring-2 ring-teal-600/20"
+                          : "border-slate-200 bg-white hover:bg-slate-50"
+                      }`}
+                    >
+                      <div className="text-sm font-bold text-slate-900">
+                        {u.label}
+                      </div>
+                      <div
+                        className={`text-[11px] font-medium ${
+                          active ? "text-teal-700" : "text-slate-500"
+                        }`}
+                      >
+                        {u.roleLabel}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="space-y-1.5">
+              <label
+                htmlFor="siswa-username"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Username Siswa
+              </label>
+              <div className="relative">
+                <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  id="siswa-username"
+                  type="text"
+                  required
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  value={siswaUsername}
+                  onChange={(e) => setSiswaUsername(e.target.value)}
+                  placeholder="masukkan nama (misal: siswa001)"
+                  className="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                />
+              </div>
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <label
-              htmlFor="password"
+              htmlFor="pin"
               className="block text-sm font-medium text-slate-700"
             >
-              Kata Sandi
+              {mode === "staff"
+                ? `PIN untuk ${selectedStaff.label}`
+                : "PIN / Kata Sandi"}
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                id="password"
-                type={showPassword ? "text" : "password"}
+                id="pin"
+                type={showPin ? "text" : "password"}
                 required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                placeholder={
+                  mode === "staff" ? "Masukkan PIN" : "Masukkan kata sandi"
+                }
                 className="w-full rounded-xl border border-slate-300 pl-10 pr-10 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
               />
               <button
                 type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
+                onClick={() => setShowPin((prev) => !prev)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                aria-label="Tampilkan atau sembunyikan kata sandi"
+                aria-label="Tampilkan atau sembunyikan PIN"
               >
-                {showPassword ? (
+                {showPin ? (
                   <EyeOff className="w-4 h-4" />
                 ) : (
                   <Eye className="w-4 h-4" />

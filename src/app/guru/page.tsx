@@ -15,14 +15,19 @@ import type {
 export const instant = false;
 
 export default async function GuruPage() {
-  const { profile } = await getCurrentUserProfile(["guru"]);
+  const { profile, isPreview } = await getCurrentUserProfile(["guru"]);
   const supabase = await createClient();
 
-  const { data: kelompokList } = await supabase
+  let kelompokQuery = supabase
     .from("kelompok")
     .select("*")
-    .eq("guru_id", profile!.id)
     .order("nama_kelompok");
+
+  if (!isPreview) {
+    kelompokQuery = kelompokQuery.eq("guru_id", profile!.id);
+  }
+
+  const { data: kelompokList } = await kelompokQuery;
 
   const kelompokIds = ((kelompokList as Kelompok[]) ?? []).map((k) => k.id);
 
