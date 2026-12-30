@@ -1,7 +1,7 @@
 -- Script Penautan 100% Akurat (Exact NIS Email) 122 Siswa ke 12 Kelompok
 -- Jalankan SQL ini di Supabase Dashboard -> SQL Editor
 
-do 
+do $$
 declare
   rec record;
   v_kelompok_id uuid;
@@ -153,4 +153,4 @@ begin
       on conflict (kelompok_id, siswa_id) do nothing;
     end if;
   end loop;
-end ;
+end $$;
