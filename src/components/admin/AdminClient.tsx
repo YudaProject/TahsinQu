@@ -77,6 +77,11 @@ export function AdminClient({
     initialKelompok[0]?.id ?? ""
   );
   const [selectedSiswaId, setSelectedSiswaId] = useState("");
+  const [searchSiswaAdd, setSearchSiswaAdd] = useState("");
+
+  // Filter Pengguna
+  const [searchUser, setSearchUser] = useState("");
+  const [filterUserRole, setFilterUserRole] = useState<string>("all");
 
   // Form Pengumuman
   const [judul, setJudul] = useState("");
@@ -85,6 +90,49 @@ export function AdminClient({
 
   const guruList = profileList.filter((p) => p.role === "guru");
   const siswaList = profileList.filter((p) => p.role === "siswa");
+
+  async function handleUpdateKelompok(
+    kelompokId: string,
+    updates: { guru_id?: string | null; level?: TahsinLevel }
+  ) {
+    const { error } = await supabase
+      .from("kelompok")
+      .update(updates)
+      .eq("id", kelompokId);
+    if (error) return showNotice(`Gagal memperbarui kelompok: ${error.message}`);
+    setKelompokList((prev) =>
+      prev.map((k) => (k.id === kelompokId ? { ...k, ...updates } : k))
+    );
+    showNotice("Pengaturan kelompok berhasil diperbarui.");
+    router.refresh();
+  }
+
+  async function handleMoveAnggota(
+    anggotaId: string,
+    siswaId: string,
+    targetKelompokId: string
+  ) {
+    if (!targetKelompokId) return;
+    const { error: delErr } = await supabase
+      .from("anggota_kelompok")
+      .delete()
+      .eq("id", anggotaId);
+    if (delErr) return showNotice(`Gagal memindahkan siswa: ${delErr.message}`);
+
+    const { data, error: insErr } = await supabase
+      .from("anggota_kelompok")
+      .insert({ kelompok_id: targetKelompokId, siswa_id: siswaId })
+      .select()
+      .single<AnggotaRow>();
+    if (insErr) return showNotice(`Gagal memindahkan siswa: ${insErr.message}`);
+
+    setAnggotaList((prev) => [
+      ...prev.filter((a) => a.id !== anggotaId),
+      data,
+    ]);
+    showNotice("Siswa berhasil dipindahkan ke kelompok baru.");
+    router.refresh();
+  }
 
   async function handleUpdateRole(userId: string, newRole: UserRole) {
     const { error } = await supabase
@@ -483,17 +531,33 @@ export function AdminClient({
                   </option>
                 ))}
               </select>
+              <input
+                type="text"
+                value={searchSiswaAdd}
+                onChange={(e) => setSearchSiswaAdd(e.target.value)}
+                placeholder="Cari nama atau NIS siswa..."
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
               <select
                 value={selectedSiswaId}
                 onChange={(e) => setSelectedSiswaId(e.target.value)}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               >
                 <option value="">-- Pilih Siswa --</option>
-                {siswaList.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nama_lengkap} {s.nis_nip ? `(${s.nis_nip})` : ""}
-                  </option>
-                ))}
+                {siswaList
+                  .filter((s) => {
+                    const q = searchSiswaAdd.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      s.nama_lengkap.toLowerCase().includes(q) ||
+                      (s.nis_nip ?? "").toLowerCase().includes(q)
+                    );
+                  })
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.nama_lengkap} {s.nis_nip ? `(${s.nis_nip})` : ""}
+                    </option>
+                  ))}
               </select>
               <button
                 type="submit"
@@ -508,7 +572,6 @@ export function AdminClient({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {kelompokList.map((kel) => {
               const kls = kelasList.find((c) => c.id === kel.kelas_id);
-              const guru = profileList.find((p) => p.id === kel.guru_id);
               const members = anggotaList.filter(
                 (a) => a.kelompok_id === kel.id
               );
@@ -531,17 +594,59 @@ export function AdminClient({
                         {kel.nama_kelompok}{" "}
                         {kls ? `• Kelas ${kls.nama_kelas}` : ""}
                       </h3>
-                      <p className="text-xs text-slate-500">
-                        Guru: {guru ? guru.nama_lengkap : "Belum ditentukan"}
-                      </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleDeleteKelompok(kel.id)}
                       className="p-1.5 text-slate-400 hover:text-red-600"
+                      title="Hapus kelompok"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
+                  </div>
+
+                  {/* Pengaturan Langsung Guru & Level Kelompok */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] text-slate-500 mb-0.5">
+                        Guru Pengampu
+                      </label>
+                      <select
+                        value={kel.guru_id ?? ""}
+                        onChange={(e) =>
+                          handleUpdateKelompok(kel.id, {
+                            guru_id: e.target.value || null,
+                          })
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium"
+                      >
+                        <option value="">-- Belum ditentukan --</option>
+                        {guruList.map((g) => (
+                          <option key={g.id} value={g.id}>
+                            {g.nama_lengkap}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-500 mb-0.5">
+                        Level Tahsin
+                      </label>
+                      <select
+                        value={kel.level}
+                        onChange={(e) =>
+                          handleUpdateKelompok(kel.id, {
+                            level: Number(e.target.value) as TahsinLevel,
+                          })
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium"
+                      >
+                        <option value={1}>{LEVEL_LABELS[1]}</option>
+                        <option value={2}>{LEVEL_LABELS[2]}</option>
+                        <option value={3}>{LEVEL_LABELS[3]}</option>
+                        <option value={4}>{LEVEL_LABELS[4]}</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div className="border-t border-slate-100 pt-2 space-y-1">
@@ -551,22 +656,46 @@ export function AdminClient({
                     {members.length === 0 ? (
                       <p className="text-xs text-slate-400">Belum ada siswa.</p>
                     ) : (
-                      <ul className="space-y-1">
+                      <ul className="space-y-1 max-h-60 overflow-y-auto pr-1">
                         {members.map((m) => {
                           const s = profileList.find((p) => p.id === m.siswa_id);
                           return (
                             <li
                               key={m.id}
-                              className="flex items-center justify-between text-xs bg-slate-50 rounded px-2.5 py-1.5"
+                              className="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-50 rounded px-2.5 py-1.5"
                             >
-                              <span>{s?.nama_lengkap ?? m.siswa_id}</span>
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveAnggota(m.id)}
-                                className="text-red-500 hover:underline"
-                              >
-                                Keluarkan
-                              </button>
+                              <span className="font-medium text-slate-800">
+                                {s?.nama_lengkap ?? m.siswa_id}
+                              </span>
+                              <div className="flex items-center gap-2">
+                                <select
+                                  value=""
+                                  onChange={(e) =>
+                                    handleMoveAnggota(
+                                      m.id,
+                                      m.siswa_id,
+                                      e.target.value
+                                    )
+                                  }
+                                  className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] text-slate-600"
+                                >
+                                  <option value="">Pindah...</option>
+                                  {kelompokList
+                                    .filter((other) => other.id !== kel.id)
+                                    .map((other) => (
+                                      <option key={other.id} value={other.id}>
+                                        {other.nama_kelompok}
+                                      </option>
+                                    ))}
+                                </select>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveAnggota(m.id)}
+                                  className="text-red-500 hover:underline"
+                                >
+                                  Keluarkan
+                                </button>
+                              </div>
                             </li>
                           );
                         })}
@@ -660,46 +789,79 @@ export function AdminClient({
       )}
 
       {tab === "pengguna" && (
-        <div className="rounded-xl bg-white border border-slate-200 overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="px-4 py-3">Nama Lengkap</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">NIS / NIP</th>
-                <th className="px-4 py-3">No. HP</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {profileList.map((p) => (
-                <tr key={p.id}>
-                  <td className="px-4 py-3 font-medium text-slate-900">
-                    {p.nama_lengkap}
-                  </td>
-                  <td className="px-4 py-3">
-                    <select
-                      value={p.role}
-                      disabled={p.id === adminId}
-                      onChange={(e) =>
-                        handleUpdateRole(p.id, e.target.value as UserRole)
-                      }
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium capitalize disabled:opacity-60"
-                    >
-                      <option value="siswa">siswa</option>
-                      <option value="guru">guru</option>
-                      <option value="admin">admin</option>
-                    </select>
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">
-                    {p.nis_nip ?? "-"}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">
-                    {p.no_hp ?? "-"}
-                  </td>
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <input
+              type="text"
+              value={searchUser}
+              onChange={(e) => setSearchUser(e.target.value)}
+              placeholder="Cari nama atau NIS/NIP pengguna..."
+              className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
+            />
+            <select
+              value={filterUserRole}
+              onChange={(e) => setFilterUserRole(e.target.value)}
+              className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
+            >
+              <option value="all">Semua Role ({profileList.length})</option>
+              <option value="guru">Guru ({guruList.length})</option>
+              <option value="siswa">Siswa ({siswaList.length})</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+
+          <div className="rounded-xl bg-white border border-slate-200 overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">Nama Lengkap</th>
+                  <th className="px-4 py-3">Role</th>
+                  <th className="px-4 py-3">NIS / NIP</th>
+                  <th className="px-4 py-3">No. HP</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {profileList
+                  .filter((p) => {
+                    const matchRole =
+                      filterUserRole === "all" || p.role === filterUserRole;
+                    const q = searchUser.trim().toLowerCase();
+                    const matchQuery =
+                      !q ||
+                      p.nama_lengkap.toLowerCase().includes(q) ||
+                      (p.nis_nip ?? "").toLowerCase().includes(q);
+                    return matchRole && matchQuery;
+                  })
+                  .map((p) => (
+                    <tr key={p.id}>
+                      <td className="px-4 py-3 font-medium text-slate-900">
+                        {p.nama_lengkap}
+                      </td>
+                      <td className="px-4 py-3">
+                        <select
+                          value={p.role}
+                          disabled={p.id === adminId}
+                          onChange={(e) =>
+                            handleUpdateRole(p.id, e.target.value as UserRole)
+                          }
+                          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium capitalize disabled:opacity-60"
+                        >
+                          <option value="siswa">siswa</option>
+                          <option value="guru">guru</option>
+                          <option value="admin">admin</option>
+                        </select>
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">
+                        {p.nis_nip ?? "-"}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">
+                        {p.no_hp ?? "-"}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
