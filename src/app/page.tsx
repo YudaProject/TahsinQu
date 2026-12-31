@@ -97,12 +97,6 @@ export default function HomePage() {
                 <BookOpen className="w-4 h-4" />
                 <span>Panduan Materi Tajwid</span>
               </Link>
-              <p className="text-xs sm:text-sm text-teal-100/90 max-w-xl leading-relaxed">
-                Laman ini merupakan pusat informasi tahsin internal SMPIT Al
-                Banna untuk mencatat capaian pertemuan, memantau progres serta
-                hasil ujian siswa, dan mempelajari panduan Tajwid &amp; Gharib
-                resmi metode <strong>&lsquo;Ilman wa Ruuhan</strong> (Bab A–L).
-              </p>
             </div>
           </div>
         </div>
@@ -137,6 +131,52 @@ export default function HomePage() {
               </div>
             ))}
           </div>
+        </div>
+
+        {/* Pengenalan Umum Materi Tajwid */}
+        <div className="rounded-2xl bg-white p-6 sm:p-7 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2.5 max-w-3xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700 border border-teal-200">
+              <BookOpen className="w-3.5 h-3.5" />
+              Referensi Belajar Siswa &amp; Guru
+            </span>
+            <h3 className="text-xl font-bold text-slate-900">
+              Panduan Tajwid &amp; Gharib &lsquo;Ilman wa Ruuhan
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Halaman materi digital yang disusun lengkap berdasarkan buku resmi
+              JSIT Indonesia (Bab A–L, Hal. 1–20). Dilengkapi pencarian cepat,
+              tulisan Arab <em>Traditional Arabic</em> yang jelas, serta contoh
+              bacaan untuk setiap hukum.
+            </p>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {[
+                "Makhārijul Hurūf",
+                "Sifat Hurūf",
+                "Nūn & Mīm Sukūn",
+                "Tafkhīm & Tarqīq",
+                "Mad Ashli & Far'i",
+                "Alif Lām & Idghām",
+                "Waqaf",
+                "Gharīb & Hati-Hati",
+              ].map((topic) => (
+                <span
+                  key={topic}
+                  className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-700"
+                >
+                  {topic}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <Link
+            href="/tajwid"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 transition-colors shrink-0"
+          >
+            <span>Buka Materi Tajwid</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
 
         {/* 3 Roles */}
