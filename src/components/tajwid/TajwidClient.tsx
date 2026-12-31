@@ -1,7 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeft, BookOpen, ChevronRight, Search } from "lucide-react";
+import {
+  ArrowLeft,
+  BookOpen,
+  CheckCircle2,
+  ChevronRight,
+  ClipboardCheck,
+  RotateCcw,
+  Search,
+  XCircle,
+} from "lucide-react";
+import { TAJWID_QUIZZES } from "./tajwidQuizData";
 
 type TajwidCategory =
   | "Semua"
@@ -816,6 +826,9 @@ export function TajwidClient() {
     Exclude<TajwidCategory, "Semua"> | null
   >(null);
   const [query, setQuery] = useState("");
+  const [showQuiz, setShowQuiz] = useState(false);
+  const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
+  const [quizSubmitted, setQuizSubmitted] = useState(false);
 
   const chapterList = CATEGORIES.filter(
     (c): c is Exclude<TajwidCategory, "Semua"> => c !== "Semua"
@@ -823,6 +836,19 @@ export function TajwidClient() {
 
   const isSearching = query.trim().length > 0;
   const showContent = selectedCategory !== null || isSearching;
+  const activeQuiz =
+    selectedCategory && !isSearching
+      ? TAJWID_QUIZZES[selectedCategory] ?? []
+      : [];
+  const quizScore = activeQuiz.reduce(
+    (sum, q, idx) => sum + (quizAnswers[idx] === q.answerIndex ? 1 : 0),
+    0
+  );
+
+  function resetQuiz() {
+    setQuizAnswers({});
+    setQuizSubmitted(false);
+  }
 
   const filtered = TAJWID_DATA.filter((item) => {
     const matchCategory = isSearching
@@ -904,6 +930,8 @@ export function TajwidClient() {
                     type="button"
                     onClick={() => {
                       setSelectedCategory(cat);
+                      setShowQuiz(false);
+                      resetQuiz();
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
                     className="group rounded-2xl bg-white p-4 border border-slate-200 shadow-sm hover:border-teal-500 hover:shadow-md transition-all flex items-center justify-between gap-3 text-left"
@@ -931,26 +959,180 @@ export function TajwidClient() {
           /* Isi Materi dari Bab yang Dipilih / Hasil Pencarian */
           <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedCategory(null);
-                  setQuery("");
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3.5 py-2 text-xs sm:text-sm font-semibold text-teal-800 hover:bg-teal-50 transition-colors"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Daftar Materi</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (showQuiz) {
+                      setShowQuiz(false);
+                      return;
+                    }
+                    setSelectedCategory(null);
+                    setQuery("");
+                    setShowQuiz(false);
+                    resetQuiz();
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3.5 py-2 text-xs sm:text-sm font-semibold text-teal-800 hover:bg-teal-50 transition-colors"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>{showQuiz ? "Kembali ke Materi" : "Daftar Materi"}</span>
+                </button>
+
+                {!isSearching && activeQuiz.length > 0 && !showQuiz && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowQuiz(true);
+                      resetQuiz();
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-amber-600 transition-colors"
+                  >
+                    <ClipboardCheck className="w-4 h-4" />
+                    <span>Uji Pemahaman (5 Soal)</span>
+                  </button>
+                )}
+              </div>
 
               <h2 className="text-sm sm:text-base font-bold text-slate-900">
                 {isSearching
                   ? `Hasil pencarian "${query}" (${filtered.length})`
+                  : showQuiz
+                  ? `Uji Pemahaman — ${selectedCategory}`
                   : `${selectedCategory} (${filtered.length} materi)`}
               </h2>
             </div>
 
-            {filtered.length === 0 ? (
+            {showQuiz && !isSearching ? (
+              /* Lembar Uji Pemahaman (5 Soal) */
+              <div className="space-y-4 max-w-3xl mx-auto">
+                {quizSubmitted && (
+                  <div className="rounded-2xl bg-gradient-to-r from-teal-700 to-emerald-700 text-white p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <p className="text-xs text-teal-100 uppercase tracking-wide font-semibold">
+                        Hasil Uji Pemahaman
+                      </p>
+                      <h3 className="text-2xl font-bold mt-0.5">
+                        Skor: {quizScore} / {activeQuiz.length} (
+                        {Math.round((quizScore / activeQuiz.length) * 100)}%)
+                      </h3>
+                      <p className="text-xs text-teal-100 mt-1">
+                        {quizScore === activeQuiz.length
+                          ? "Mumtaz! Semua jawaban benar."
+                          : quizScore >= 4
+                          ? "Bagus sekali! Sedikit lagi sempurna."
+                          : "Tetap semangat! Silakan pelajari kembali materinya."}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={resetQuiz}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-teal-800 hover:bg-teal-50"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                      <span>Ulangi Kuis</span>
+                    </button>
+                  </div>
+                )}
+
+                {activeQuiz.map((q, qIdx) => {
+                  const chosen = quizAnswers[qIdx];
+                  const isCorrect = chosen === q.answerIndex;
+
+                  return (
+                    <div
+                      key={qIdx}
+                      className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="text-sm sm:text-base font-semibold text-slate-900 leading-relaxed">
+                          <span className="text-teal-700 mr-1.5">
+                            {qIdx + 1}.
+                          </span>
+                          {q.question}
+                        </p>
+                        {quizSubmitted &&
+                          (isCorrect ? (
+                            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                          ) : (
+                            <XCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                          ))}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {q.options.map((opt, oIdx) => {
+                          const selected = chosen === oIdx;
+                          let cls =
+                            "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100";
+
+                          if (quizSubmitted) {
+                            if (oIdx === q.answerIndex) {
+                              cls =
+                                "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold";
+                            } else if (selected && !isCorrect) {
+                              cls =
+                                "border-rose-400 bg-rose-50 text-rose-800";
+                            } else {
+                              cls =
+                                "border-slate-200 bg-white text-slate-400";
+                            }
+                          } else if (selected) {
+                            cls =
+                              "border-teal-600 bg-teal-50 text-teal-900 font-semibold ring-2 ring-teal-600/20";
+                          }
+
+                          return (
+                            <button
+                              key={oIdx}
+                              type="button"
+                              disabled={quizSubmitted}
+                              onClick={() =>
+                                setQuizAnswers((prev) => ({
+                                  ...prev,
+                                  [qIdx]: oIdx,
+                                }))
+                              }
+                              className={`text-left rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm transition-all ${cls}`}
+                            >
+                              <span className="font-semibold mr-1.5">
+                                {String.fromCharCode(65 + oIdx)}.
+                              </span>
+                              <span className="font-arabic text-base sm:text-lg leading-snug">
+                                {opt}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {quizSubmitted && (
+                        <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 leading-relaxed">
+                          <b>Penjelasan:</b> {q.explanation}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {!quizSubmitted && (
+                  <button
+                    type="button"
+                    disabled={Object.keys(quizAnswers).length < activeQuiz.length}
+                    onClick={() => {
+                      setQuizSubmitted(true);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="w-full rounded-xl bg-teal-700 py-3 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 disabled:opacity-50 transition-colors"
+                  >
+                    {Object.keys(quizAnswers).length < activeQuiz.length
+                      ? `Jawab semua soal dulu (${
+                          Object.keys(quizAnswers).length
+                        }/${activeQuiz.length})`
+                      : "Periksa Jawaban"}
+                  </button>
+                )}
+              </div>
+            ) : filtered.length === 0 ? (
               <div className="rounded-2xl bg-white p-8 border border-slate-200 text-center text-sm text-slate-500">
                 Tidak ada materi tajwid yang cocok dengan pencarian &ldquo;
                 {query}&rdquo;.
