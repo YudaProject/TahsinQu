@@ -893,18 +893,20 @@ export function TajwidClient() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {/* Search Bar */}
-        <div className="rounded-2xl bg-white p-4 border border-slate-200 shadow-sm">
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari bab atau hukum tajwid (misal: Saktah, Mad Farq, Iqlab, Hams)..."
-              className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
-            />
+        {!(showQuiz && !isSearching) && (
+          <div className="rounded-2xl bg-white p-4 border border-slate-200 shadow-sm">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Cari bab atau hukum tajwid (misal: Saktah, Mad Farq, Iqlab, Hams)..."
+                className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+              />
+            </div>
           </div>
-        </div>
+        )}
 
         {!showContent ? (
           /* List Daftar Materi (Daftar Isi Bab A–L) */
