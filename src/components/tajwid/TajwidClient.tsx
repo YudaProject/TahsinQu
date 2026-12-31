@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BookOpen, Search } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronRight, Search } from "lucide-react";
 
 type TajwidCategory =
   | "Semua"
@@ -812,18 +812,28 @@ const TAJWID_DATA: TajwidItem[] = [
 ];
 
 export function TajwidClient() {
-  const [selectedCategory, setSelectedCategory] =
-    useState<TajwidCategory>("Semua");
+  const [selectedCategory, setSelectedCategory] = useState<
+    Exclude<TajwidCategory, "Semua"> | null
+  >(null);
   const [query, setQuery] = useState("");
 
+  const chapterList = CATEGORIES.filter(
+    (c): c is Exclude<TajwidCategory, "Semua"> => c !== "Semua"
+  );
+
+  const isSearching = query.trim().length > 0;
+  const showContent = selectedCategory !== null || isSearching;
+
   const filtered = TAJWID_DATA.filter((item) => {
-    const matchCategory =
-      selectedCategory === "Semua" || item.category === selectedCategory;
+    const matchCategory = isSearching
+      ? true
+      : item.category === selectedCategory;
     const q = query.trim().toLowerCase();
     const matchQuery =
       !q ||
       item.title.toLowerCase().includes(q) ||
       item.penjelasan.toLowerCase().includes(q) ||
+      item.category.toLowerCase().includes(q) ||
       (item.hurufGroups ?? []).some(
         (g) =>
           g.text.toLowerCase().includes(q) ||
@@ -856,8 +866,8 @@ export function TajwidClient() {
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Search & Category Tabs */}
-        <div className="rounded-2xl bg-white p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+        {/* Search Bar */}
+        <div className="rounded-2xl bg-white p-4 border border-slate-200 shadow-sm">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
@@ -868,34 +878,86 @@ export function TajwidClient() {
               className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
             />
           </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                  selectedCategory === cat
-                    ? "bg-teal-700 text-white shadow-sm"
-                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
         </div>
 
-        {/* Cards */}
-        {filtered.length === 0 ? (
-          <div className="rounded-2xl bg-white p-8 border border-slate-200 text-center text-sm text-slate-500">
-            Tidak ada materi tajwid yang cocok dengan pencarian &ldquo;{query}
-            &rdquo;.
-          </div>
+        {!showContent ? (
+          /* List Daftar Materi (Daftar Isi Bab A–L) */
+          <section className="space-y-3">
+            <div className="flex items-center justify-between px-1">
+              <h2 className="text-base font-bold text-slate-900">
+                Daftar Materi (Bab A–L)
+              </h2>
+              <span className="text-xs text-slate-500">
+                Pilih bab untuk membuka materi
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {chapterList.map((cat) => {
+                const items = TAJWID_DATA.filter((d) => d.category === cat);
+                const letter = cat.split(".")[0];
+                const title = cat.slice(cat.indexOf(".") + 1).trim();
+                const firstHal = items[0]?.halaman ?? "";
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategory(cat);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="group rounded-2xl bg-white p-4 border border-slate-200 shadow-sm hover:border-teal-500 hover:shadow-md transition-all flex items-center justify-between gap-3 text-left"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <span className="w-10 h-10 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 font-bold text-base flex items-center justify-center shrink-0 group-hover:bg-teal-700 group-hover:text-white transition-colors">
+                        {letter}
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">
+                          {title}
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          {items.length} materi • {firstHal}
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-teal-700 shrink-0" />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {filtered.map((item) => (
+          /* Isi Materi dari Bab yang Dipilih / Hasil Pencarian */
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategory(null);
+                  setQuery("");
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3.5 py-2 text-xs sm:text-sm font-semibold text-teal-800 hover:bg-teal-50 transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Daftar Materi</span>
+              </button>
+
+              <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                {isSearching
+                  ? `Hasil pencarian "${query}" (${filtered.length})`
+                  : `${selectedCategory} (${filtered.length} materi)`}
+              </h2>
+            </div>
+
+            {filtered.length === 0 ? (
+              <div className="rounded-2xl bg-white p-8 border border-slate-200 text-center text-sm text-slate-500">
+                Tidak ada materi tajwid yang cocok dengan pencarian &ldquo;
+                {query}&rdquo;.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {filtered.map((item) => (
               <article
                 key={item.id}
                 className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm flex flex-col justify-between space-y-4"
@@ -985,7 +1047,9 @@ export function TajwidClient() {
                 )}
               </article>
             ))}
-          </div>
+              </div>
+            )}
+          </section>
         )}
       </main>
     </div>
