@@ -19,15 +19,25 @@ type TajwidCategory =
   | "K. Gharīb"
   | "L. Bacaan Hati-Hati";
 
+interface ArabGroup {
+  label?: string;
+  text: string;
+}
+
+interface ContohItem {
+  label?: string;
+  arab: string;
+}
+
 interface TajwidItem {
   id: string;
   title: string;
   category: Exclude<TajwidCategory, "Semua">;
   halaman: string;
-  huruf?: string;
   harakat?: string;
   penjelasan: string;
-  contohArab?: string;
+  hurufGroups?: ArabGroup[];
+  contohList?: ContohItem[];
   contohKeterangan?: string;
 }
 
@@ -62,45 +72,63 @@ const TAJWID_DATA: TajwidItem[] = [
     title: "Makhraj 1–4 (Rongga Mulut & Tenggorokan)",
     category: "A. Makhārijul Hurūf",
     halaman: "Hal. 1",
-    huruf: "ـَا  ـِيْ  ـُوْ  |  ء  هـ  |  ع  ح  |  غ  خ",
-    penjelasan:
-      "1. Rongga mulut: Huruf mad (ـَا، ـِيْ، ـُوْ). 2. Tenggorokan bawah: ء، هـ. 3. Tenggorokan tengah: ع، ح. 4. Tenggorokan atas: غ، خ.",
+    penjelasan: "Urutan makhraj dari rongga mulut hingga tenggorokan atas.",
+    hurufGroups: [
+      { label: "1. Rongga mulut (Mad)", text: "ـَا ، ـِيْ ، ـُوْ" },
+      { label: "2. Tenggorokan bawah", text: "ء ، هـ" },
+      { label: "3. Tenggorokan tengah", text: "ع ، ح" },
+      { label: "4. Tenggorokan atas", text: "غ ، خ" },
+    ],
   },
   {
     id: "makhraj-5-8",
     title: "Makhraj 5–8 (Pangkal, Tengah, & Tepi Lidah)",
     category: "A. Makhārijul Hurūf",
     halaman: "Hal. 1–2",
-    huruf: "ق  |  ك  |  ج ش ي  |  ض",
     penjelasan:
-      "5. Pangkal lidah naik ke langit-langit atasnya: ق. 6. Pangkal lidah naik depannya ق: ك. 7. Tengah lidah dengan langit-langit atasnya: ج، ش، ي. 8. Tepi lidah dengan gigi geraham: ض.",
+      "Makhraj pada bagian pangkal lidah, tengah lidah, dan tepi lidah.",
+    hurufGroups: [
+      { label: "5. Pangkal lidah naik ke langit-langit", text: "ق" },
+      { label: "6. Pangkal lidah naik depannya ق", text: "ك" },
+      { label: "7. Tengah lidah & langit-langit", text: "ج ، ش ، ي" },
+      { label: "8. Tepi lidah & gigi geraham", text: "ض" },
+    ],
   },
   {
     id: "makhraj-9-11",
     title: "Makhraj 9–11 (Ujung Tepi & Ujung Lidah)",
     category: "A. Makhārijul Hurūf",
     halaman: "Hal. 2",
-    huruf: "ل  |  ن  |  ر",
-    penjelasan:
-      "9. Ujung tepi lidah bertemu ujung langit-langit: ل. 10. Ujung lidah bertemu langit-langit depannya ل: ن. 11. Ujung lidah bertemu langit-langit depannya ن: ر.",
+    penjelasan: "Tiga makhraj berdekatan pada ujung lidah dan langit-langit.",
+    hurufGroups: [
+      { label: "9. Ujung tepi lidah & langit-langit", text: "ل" },
+      { label: "10. Ujung lidah depan ل", text: "ن" },
+      { label: "11. Ujung lidah depan ن", text: "ر" },
+    ],
   },
   {
     id: "makhraj-12-14",
     title: "Makhraj 12–14 (Ujung Lidah & Gigi Seri)",
     category: "A. Makhārijul Hurūf",
     halaman: "Hal. 2",
-    huruf: "ت د ط  |  ث ذ ظ  |  ز س ص",
-    penjelasan:
-      "12. Ujung lidah bertemu pangkal gigi seri atas: ت، د، ط. 13. Ujung lidah bertemu ujung gigi seri atas: ث، ذ، ظ. 14. Ujung lidah bertemu permukaan gigi seri bawah: ز، س، ص.",
+    penjelasan: "Makhraj ujung lidah yang bertemu dengan gigi seri.",
+    hurufGroups: [
+      { label: "12. Pangkal gigi seri atas", text: "ت ، د ، ط" },
+      { label: "13. Ujung gigi seri atas", text: "ث ، ذ ، ظ" },
+      { label: "14. Permukaan gigi seri bawah", text: "ز ، س ، ص" },
+    ],
   },
   {
     id: "makhraj-15-17",
     title: "Makhraj 15–17 (Bibir & Rongga Hidung)",
     category: "A. Makhārijul Hurūf",
     halaman: "Hal. 2",
-    huruf: "ف  |  ب م و  |  Dengung",
-    penjelasan:
-      "15. Ujung gigi seri atas bertemu perut bibir bawah: ف. 16. Dua bibir: ب، م، و. 17. Rongga hidung (Al Khaisyūm): suara dengung.",
+    penjelasan: "Makhraj pada bibir dan rongga hidung (suara dengung).",
+    hurufGroups: [
+      { label: "15. Gigi seri atas & perut bibir bawah", text: "ف" },
+      { label: "16. Dua bibir", text: "ب ، م ، و" },
+      { label: "17. Rongga hidung (Al Khaisyūm)", text: "Dengung (Ghunnah)" },
+    ],
   },
 
   // B. SIFAT HURŪF (hal. 3–5)
@@ -109,63 +137,75 @@ const TAJWID_DATA: TajwidItem[] = [
     title: "1. Hams vs Jahr (Berkebalikan)",
     category: "B. Sifat Hurūf",
     halaman: "Hal. 3",
-    huruf: "فَحَثَّهُ شَخْصٌ سَكَتَ",
     penjelasan:
-      "Hams: nafas mengalir ketika pengucapan huruf (فَحَثَّهُ شَخْصٌ سَكَتَ). Jahr (kebalikan hams): nafas tertahan ketika pengucapan huruf (selain huruf-huruf hams).",
+      "Hams: nafas mengalir ketika pengucapan huruf. Jahr (kebalikan hams): nafas tertahan (selain huruf-huruf hams).",
+    hurufGroups: [{ label: "Huruf Hams", text: "فَحَثَّهُ شَخْصٌ سَكَتَ" }],
   },
   {
     id: "sifat-syiddah-rakhawah",
-    title: "2. Syiddah, Rakhawah & Tawassuth (Berkebalikan)",
+    title: "2. Syiddah, Rakhawah & Tawassuth",
     category: "B. Sifat Hurūf",
     halaman: "Hal. 3",
-    huruf: "أَجِدْ قَطٍ بَكَتْ  |  لِنْ عُمَرْ",
     penjelasan:
-      "Syiddah: suara tertekan (أَجِدْ قَطٍ بَكَتْ). Tawassuth: suara di antara syiddah dan rakhawah (لِنْ عُمَرْ). Rakhawah: suara mengalir (selain huruf syiddah dan tawassuth).",
+      "Syiddah: suara tertekan. Tawassuth: antara syiddah dan rakhawah. Rakhawah: suara mengalir (selain huruf syiddah & tawassuth).",
+    hurufGroups: [
+      { label: "Huruf Syiddah", text: "أَجِدْ قَطٍ بَكَتْ" },
+      { label: "Huruf Tawassuth", text: "لِنْ عُمَرْ" },
+    ],
   },
   {
     id: "sifat-istila-istifal",
     title: "3. Isti'lā' vs Istifāl (Berkebalikan)",
     category: "B. Sifat Hurūf",
     halaman: "Hal. 3–4",
-    huruf: "خُصَّ ضَغْطٍ قِظْ",
     penjelasan:
-      "Isti'lā': pangkal lidah naik ke langit-langit ketika pengucapan huruf (خُصَّ ضَغْطٍ قِظْ). Istifāl: pangkal lidah turun (selain huruf isti'lā').",
+      "Isti'lā': pangkal lidah naik ke langit-langit. Istifāl: pangkal lidah turun (selain huruf isti'lā').",
+    hurufGroups: [{ label: "Huruf Isti'lā'", text: "خُصَّ ضَغْطٍ قِظْ" }],
   },
   {
     id: "sifat-ithbaq-infitah",
     title: "4. Ithbāq vs Infitāh (Berkebalikan)",
     category: "B. Sifat Hurūf",
     halaman: "Hal. 4",
-    huruf: "ص  ض  ط  ظ",
     penjelasan:
-      "Ithbāq: permukaan lidah terangkat ke langit-langit (ص، ض، ط، ظ). Infitāh: lidah menjauh dari langit-langit (selain huruf ithbāq).",
+      "Ithbāq: permukaan lidah terangkat ke langit-langit. Infitāh: lidah menjauh dari langit-langit (selain huruf ithbāq).",
+    hurufGroups: [{ label: "Huruf Ithbāq", text: "ص ، ض ، ط ، ظ" }],
   },
   {
     id: "sifat-idzlaq-ishmat",
     title: "5. Idzlāq vs Ishmāt (Berkebalikan)",
     category: "B. Sifat Hurūf",
     halaman: "Hal. 4",
-    huruf: "فَرَّ مِنْ لُبٍّ",
     penjelasan:
-      "Idzlāq: mudah ketika pengucapan huruf (فَرَّ مِنْ لُبٍّ). Ishmāt: berat dan susah ketika pengucapan huruf (selain huruf idzlāq).",
+      "Idzlāq: mudah ketika pengucapan huruf. Ishmāt: berat dan susah ketika pengucapan huruf (selain huruf idzlāq).",
+    hurufGroups: [{ label: "Huruf Idzlāq", text: "فَرَّ مِنْ لُبٍّ" }],
   },
   {
     id: "sifat-tunggal-1",
     title: "Shafīr, Qalqalah, & Līn (Tidak Berkebalikan)",
     category: "B. Sifat Hurūf",
     halaman: "Hal. 4",
-    huruf: "ص ز س  |  قَطْبُ جَدٍ  |  يْ وْ",
     penjelasan:
-      "1. Shafīr: tambahan suara mirip suara burung (ص، ز، س). 2. Qalqalah: keluarnya pantulan suara (قَطْبُ جَدٍ). 3. Līn: lembut tanpa paksaan (يْ وْ didahului fathah).",
+      "Shafīr: suara mirip burung. Qalqalah: pantulan suara. Līn: lembut tanpa paksaan (didahului fathah).",
+    hurufGroups: [
+      { label: "1. Shafīr", text: "ص ، ز ، س" },
+      { label: "2. Qalqalah", text: "قَطْبُ جَدٍ" },
+      { label: "3. Līn (didahului fathah)", text: "يْ ، وْ" },
+    ],
   },
   {
     id: "sifat-tunggal-2",
     title: "Inkhirāf, Takrīr, Tafasysyi, & Istithālah",
     category: "B. Sifat Hurūf",
     halaman: "Hal. 5",
-    huruf: "ل ر  |  ر  |  ش  |  ض",
     penjelasan:
-      "4. Inkhirāf: ujung lidah miring/bergeser (ل، ر). 5. Takrīr: ujung lidah bergetar (ر). 6. Tafasysyi: angin menyebar di mulut (ش). 7. Istithālah: memanjangnya suara (ض).",
+      "Empat sifat tunggal pada huruf-huruf tertentu saat pengucapan.",
+    hurufGroups: [
+      { label: "4. Inkhirāf (miring)", text: "ل ، ر" },
+      { label: "5. Takrīr (bergetar)", text: "ر" },
+      { label: "6. Tafasysyi (angin menyebar)", text: "ش" },
+      { label: "7. Istithālah (memanjang)", text: "ض" },
+    ],
   },
 
   // C. GHUNNAH (hal. 5)
@@ -174,11 +214,10 @@ const TAJWID_DATA: TajwidItem[] = [
     title: "Ghunnah",
     category: "C. Ghunnah",
     halaman: "Hal. 5",
-    huruf: "نّ  مّ",
     harakat: "Ditahan dengungnya",
-    penjelasan:
-      "Ghunnah, yaitu nūn atau mīm bertasydīd ditahan dengungnya.",
-    contohArab: "إِنَّ  •  ثُمَّ",
+    penjelasan: "Ghunnah, yaitu nūn atau mīm bertasydīd ditahan dengungnya.",
+    hurufGroups: [{ label: "Huruf Ghunnah", text: "نّ ، مّ" }],
+    contohList: [{ arab: "إِنَّ" }, { arab: "ثُمَّ" }],
     contohKeterangan: "Nūn atau mīm bertasydīd",
   },
 
@@ -188,54 +227,67 @@ const TAJWID_DATA: TajwidItem[] = [
     title: "1. Idghām Bilaghunnah",
     category: "D. Nūn Sukūn & Tanwīn",
     halaman: "Hal. 5",
-    huruf: "ل  ر",
-    penjelasan:
-      "Nūn sukūn atau tanwīn bertemu ل dan ر dibaca masuk tidak dengung.",
-    contohArab: "ذِكْرٌ لِّلْعٰلَمِينَ  •  مِنْ رَّبِّهِمْ",
+    penjelasan: "Nūn sukūn atau tanwīn bertemu ل dan ر dibaca masuk tidak dengung.",
+    hurufGroups: [{ label: "Huruf", text: "ل ، ر" }],
+    contohList: [
+      { arab: "ذِكْرٌ لِّلْعٰلَمِينَ" },
+      { arab: "مِنْ رَّبِّهِمْ" },
+    ],
   },
   {
     id: "idzhhar-halqi",
     title: "2. Idzhār Halqi",
     category: "D. Nūn Sukūn & Tanwīn",
     halaman: "Hal. 6",
-    huruf: "أ  ح  خ  ع  غ  هـ",
-    penjelasan:
-      "Nūn sukūn atau tanwīn bertemu أ، ح، خ، ع، غ، هـ dibaca jelas.",
-    contohArab:
-      "وَجَنّٰتٍ أَلْفَافًا  •  مَنْ ءَامَنَ  •  سَلٰمٌ عَلَيْكُمْ  •  مِنْ عِبَادِنَا",
+    penjelasan: "Nūn sukūn atau tanwīn bertemu أ، ح، خ، ع، غ، هـ dibaca jelas.",
+    hurufGroups: [{ label: "Huruf", text: "أ ، ح ، خ ، ع ، غ ، هـ" }],
+    contohList: [
+      { arab: "وَجَنّٰتٍ أَلْفَافًا" },
+      { arab: "مَنْ ءَامَنَ" },
+      { arab: "سَلٰمٌ عَلَيْكُمْ" },
+      { arab: "مِنْ عِبَادِنَا" },
+    ],
   },
   {
     id: "iqlab",
     title: "3. Iqlāb",
     category: "D. Nūn Sukūn & Tanwīn",
     halaman: "Hal. 6",
-    huruf: "ب",
     harakat: "2 harakat dengung",
     penjelasan:
       "Nūn sukūn atau tanwīn bertemu ب dibaca مْ ditahan dengung dua harakat.",
-    contohArab: "سَمِيعٌۢ بَصِيرٌ  •  يُنۢبِتُ لَكُمْ",
+    hurufGroups: [{ label: "Huruf", text: "ب" }],
+    contohList: [{ arab: "سَمِيعٌۢ بَصِيرٌ" }, { arab: "يُنۢبِتُ لَكُمْ" }],
   },
   {
     id: "idgham-bighunnah",
     title: "4. Idghām Bighunnah",
     category: "D. Nūn Sukūn & Tanwīn",
     halaman: "Hal. 6",
-    huruf: "ي  ن  م  و",
     harakat: "2 harakat dengung",
     penjelasan:
       "Nūn sukūn atau tanwīn bertemu ي، ن، م، و dibaca ditahan dengung dua harakat.",
-    contohArab: "لِقَوْمٍ يَعْلَمُونَ  •  سُرُرٌ مَّرْفُوعَةٌ",
+    hurufGroups: [{ label: "Huruf", text: "ي ، ن ، م ، و" }],
+    contohList: [
+      { arab: "لِقَوْمٍ يَعْلَمُونَ" },
+      { arab: "سُرُرٌ مَّرْفُوعَةٌ" },
+    ],
   },
   {
     id: "ikhfa",
     title: "5. Ikhfā'",
     category: "D. Nūn Sukūn & Tanwīn",
     halaman: "Hal. 6",
-    huruf: "ت ث ج د ذ ز س ش ص ض ط ظ ف ق ك",
     harakat: "2 harakat dengung",
     penjelasan:
       "Nūn sukūn atau tanwīn bertemu salah satu dari 15 huruf ikhfā' dibaca ditahan dengung dua harakat.",
-    contohArab: "جَنّٰتٍ تَجْرِى  •  أَنقَضَ ظَهْرَكَ",
+    hurufGroups: [
+      {
+        label: "15 Huruf Ikhfā'",
+        text: "ت ، ث ، ج ، د ، ذ ، ز ، س ، ش ، ص ، ض ، ط ، ظ ، ف ، ق ، ك",
+      },
+    ],
+    contohList: [{ arab: "جَنّٰتٍ تَجْرِى" }, { arab: "أَنقَضَ ظَهْرَكَ" }],
   },
 
   // E. HUKUM MĪM SUKŪN (hal. 7)
@@ -244,31 +296,38 @@ const TAJWID_DATA: TajwidItem[] = [
     title: "1. Ikhfā' Syafawi",
     category: "E. Mīm Sukūn",
     halaman: "Hal. 7",
-    huruf: "ب",
     harakat: "2 harakat dengung",
-    penjelasan:
-      "Mīm sukūn bertemu ب dibaca ditahan dengung dua harakat.",
-    contohArab: "وَمَا صَاحِبُكُمْ بِمَجْنُونٍ  •  فَيُنَبِّئُهُمْ بِمَا عَمِلُوا",
+    penjelasan: "Mīm sukūn bertemu ب dibaca ditahan dengung dua harakat.",
+    hurufGroups: [{ label: "Huruf", text: "ب" }],
+    contohList: [
+      { arab: "وَمَا صَاحِبُكُمْ بِمَجْنُونٍ" },
+      { arab: "فَيُنَبِّئُهُمْ بِمَا عَمِلُوا" },
+    ],
   },
   {
     id: "idgham-mutamatsilain-mim",
     title: "2. Idghām Mutamatsilain",
     category: "E. Mīm Sukūn",
     halaman: "Hal. 7",
-    huruf: "م",
     harakat: "Ditahan dengungnya",
-    penjelasan:
-      "مْ bertemu م dibaca ditahan dengungnya.",
-    contohArab: "جَزَاؤُهُمْ مَغْفِرَةٌ  •  وَاٰمَنَهُمْ مِنْ خَوْفٍ",
+    penjelasan: "مْ bertemu م dibaca ditahan dengungnya.",
+    hurufGroups: [{ label: "Huruf", text: "م" }],
+    contohList: [
+      { arab: "جَزَاؤُهُمْ مَغْفِرَةٌ" },
+      { arab: "وَاٰمَنَهُمْ مِنْ خَوْفٍ" },
+    ],
   },
   {
     id: "idzhhar-syafawi",
     title: "3. Idzhār Syafawi",
     category: "E. Mīm Sukūn",
     halaman: "Hal. 7",
-    huruf: "Selain ب dan م",
     penjelasan: "مْ bertemu selain ب dan م dibaca jelas.",
-    contohArab: "أَقْرَبُ لَكُمْ نَفْعًا  •  لَعَلَّكُمْ تُفْلِحُونَ",
+    hurufGroups: [{ label: "Huruf", text: "Selain ب dan م" }],
+    contohList: [
+      { arab: "أَقْرَبُ لَكُمْ نَفْعًا" },
+      { arab: "لَعَلَّكُمْ تُفْلِحُونَ" },
+    ],
   },
 
   // F. TAFKHĪM DAN TARQĪQ (hal. 8–9)
@@ -277,33 +336,44 @@ const TAJWID_DATA: TajwidItem[] = [
     title: "Lafal Allah (Tafkhīm & Tarqīq)",
     category: "F. Tafkhīm & Tarqīq",
     halaman: "Hal. 8",
-    huruf: "اللَّه",
     penjelasan:
-      "Tafkhīm (tebal): jika di awal kata, didahului fathah atau dhammah. Tarqīq (tipis): jika didahului kasrah.",
-    contohArab:
-      "أَنطَقَنَا اللّٰهُ • نَصْرُ اللّٰهِ (Tafkhīm)  |  سَبِيلِ اللّٰهِ • مَنْ يُطِعِ اللّٰهَ (Tarqīq)",
+      "Tafkhīm (tebal): di awal kata, didahului fathah atau dhammah. Tarqīq (tipis): didahului kasrah.",
+    contohList: [
+      { label: "Tafkhīm", arab: "أَنطَقَنَا اللّٰهُ" },
+      { label: "Tafkhīm", arab: "نَصْرُ اللّٰهِ" },
+      { label: "Tarqīq", arab: "سَبِيلِ اللّٰهِ" },
+      { label: "Tarqīq", arab: "مَنْ يُطِعِ اللّٰهَ" },
+    ],
   },
   {
     id: "ra-tafkhim",
     title: "Ra' Tafkhīm (Tebal)",
     category: "F. Tafkhīm & Tarqīq",
     halaman: "Hal. 8–9",
-    huruf: "ر",
-    penjelasan:
-      "Ra' dibaca tafkhīm jika: (1) berharakat fathah, (2) sukūn didahului fathah, (3) sukūn didahului dhammah, (4) sukūn didahului kasrah dan sesudahnya huruf isti'lā', (5) waqaf didahului fathah/dhammah, (6) waqaf didahului alif, (7) waqaf didahului wau sukūn, (8) waqaf didahului sukūn sebelumnya fathah/dhammah.",
-    contohArab:
-      "وَبِالْاٰخِرَةِ • لِتَرْكَبُوهَا • أُرْسِلَ إِلَيْكُمْ • لَبِالْمِرْصَادِ • الْكَوْثَرَ • الْأَبْصٰرِ • الصُّدُورِ • وَالْفَجْرِ",
+    penjelasan: "8 kondisi ketika huruf ر dibaca tebal (tafkhīm).",
+    contohList: [
+      { label: "Fathah", arab: "وَبِالْاٰخِرَةِ" },
+      { label: "Sukūn setelah fathah", arab: "لِتَرْكَبُوهَا" },
+      { label: "Sukūn setelah dhammah", arab: "أُرْسِلَ إِلَيْكُمْ" },
+      { label: "Sukūn + huruf isti'lā'", arab: "لَبِالْمِرْصَادِ" },
+      { label: "Waqaf setelah fathah/dhammah", arab: "الْكَوْثَرَ" },
+      { label: "Waqaf setelah alif", arab: "الْأَبْصٰرِ" },
+      { label: "Waqaf setelah wau sukūn", arab: "الصُّدُورِ" },
+      { label: "Waqaf setelah sukūn (fathah/dhammah)", arab: "وَالْفَجْرِ" },
+    ],
   },
   {
     id: "ra-tarqiq",
     title: "Ra' Tarqīq (Tipis)",
     category: "F. Tafkhīm & Tarqīq",
     halaman: "Hal. 9",
-    huruf: "ر",
-    penjelasan:
-      "Ra' dibaca tarqīq jika: (1) berharakat kasrah, (2) sukūn didahului kasrah tidak bertemu huruf isti'lā', (3) waqaf didahului kasrah, (4) waqaf didahului sukūn sebelumnya kasrah.",
-    contohArab:
-      "وَاذْكُرِ اسْمَ رَبِّكَ • مِّنْ أَمْرِكُمْ مِّرْفَقًا • السَّرَآئِرُ • ذِى الذِّكْرِ",
+    penjelasan: "4 kondisi ketika huruf ر dibaca tipis (tarqīq).",
+    contohList: [
+      { label: "Kasrah", arab: "وَاذْكُرِ اسْمَ رَبِّكَ" },
+      { label: "Sukūn tanpa isti'lā'", arab: "مِّنْ أَمْرِكُمْ مِّرْفَقًا" },
+      { label: "Waqaf setelah kasrah", arab: "السَّرَآئِرُ" },
+      { label: "Waqaf setelah sukūn (kasrah)", arab: "ذِى الذِّكْرِ" },
+    ],
   },
 
   // G. MAD (hal. 10–13)
@@ -312,10 +382,14 @@ const TAJWID_DATA: TajwidItem[] = [
     title: "Pengertian & Pembagian Mad",
     category: "G. Mad",
     halaman: "Hal. 10–11",
-    huruf: "ـَا  ـِيْ  ـُوْ",
     penjelasan:
-      "Mad artinya memanjangkan suara. Dibagi dua: Mad Ashli (5 macam, panjang 2 harakat) dan Mad Far'i (10 macam, dipengaruhi hamzah dan waqaf).",
-    contohArab: "وَالْقُرْءَانِ • خُلُقٍ عَظِيمٍ • وَيُبْصِرُونَ",
+      "Mad artinya memanjangkan suara. Dibagi dua: Mad Ashli (5 macam, 2 harakat) dan Mad Far'i (10 macam, dipengaruhi hamzah dan waqaf).",
+    hurufGroups: [{ label: "Huruf Mad", text: "ـَا ، ـِيْ ، ـُوْ" }],
+    contohList: [
+      { arab: "وَالْقُرْءَانِ" },
+      { arab: "خُلُقٍ عَظِيمٍ" },
+      { arab: "وَيُبْصِرُونَ" },
+    ],
   },
   {
     id: "mad-thabii",
@@ -324,7 +398,11 @@ const TAJWID_DATA: TajwidItem[] = [
     halaman: "Hal. 10",
     harakat: "2 harakat",
     penjelasan: "Bacaan panjang karena huruf mad, panjang dua harakat.",
-    contohArab: "وَالْحِسَابَ • يَهْدِيهِمْ • فَاعْبُدُوهُ",
+    contohList: [
+      { arab: "وَالْحِسَابَ" },
+      { arab: "يَهْدِيهِمْ" },
+      { arab: "فَاعْبُدُوهُ" },
+    ],
   },
   {
     id: "mad-badal",
@@ -333,7 +411,7 @@ const TAJWID_DATA: TajwidItem[] = [
     halaman: "Hal. 10",
     harakat: "2 harakat",
     penjelasan: "Hamzah panjang pengganti hamzah, panjang dua harakat.",
-    contohArab: "ءَادَمَ • أُوتِىَ • إِيمٰنًا",
+    contohList: [{ arab: "ءَادَمَ" }, { arab: "أُوتِىَ" }, { arab: "إِيمٰنًا" }],
   },
   {
     id: "mad-iwadh",
@@ -342,7 +420,7 @@ const TAJWID_DATA: TajwidItem[] = [
     halaman: "Hal. 10",
     harakat: "2 harakat",
     penjelasan: "Fathatain yang diwaqaf dibaca fathah panjang dua harakat.",
-    contohArab: "فَوَسَطْنَ بِهِ جَمْعًا",
+    contohList: [{ arab: "فَوَسَطْنَ بِهِ جَمْعًا" }],
   },
   {
     id: "mad-tamkin",
@@ -351,7 +429,7 @@ const TAJWID_DATA: TajwidItem[] = [
     halaman: "Hal. 11",
     harakat: "2 harakat",
     penjelasan: "ي tasydīd bertemu ي sukūn, panjang dua harakat.",
-    contohArab: "وَإِذَا حُيِّيتُمْ",
+    contohList: [{ arab: "وَإِذَا حُيِّيتُمْ" }],
   },
   {
     id: "mad-shilah-qashirah",
@@ -360,7 +438,7 @@ const TAJWID_DATA: TajwidItem[] = [
     halaman: "Hal. 11",
     harakat: "2 harakat",
     penjelasan: "هـ dhamīr berharakat kasrah dan dhammah, panjang dua harakat.",
-    contohArab: "لَهُ مُلْكُ • فَأَخْرَجَ بِهِ",
+    contohList: [{ arab: "لَهُ مُلْكُ" }, { arab: "فَأَخْرَجَ بِهِ" }],
   },
   {
     id: "mad-wajib-muttashil",
@@ -369,7 +447,7 @@ const TAJWID_DATA: TajwidItem[] = [
     halaman: "Hal. 12",
     harakat: "5 harakat",
     penjelasan: "Mad ashli diikuti hamzah dalam satu kata, dibaca panjang 5 harakat.",
-    contohArab: "جَآءَ • سُوْءَ • سِيْئَتْ",
+    contohList: [{ arab: "جَآءَ" }, { arab: "سُوْءَ" }, { arab: "سِيْئَتْ" }],
   },
   {
     id: "mad-jaiz-munfashil",
@@ -377,8 +455,13 @@ const TAJWID_DATA: TajwidItem[] = [
     category: "G. Mad",
     halaman: "Hal. 12",
     harakat: "2 atau 5 harakat",
-    penjelasan: "Mad ashli diikuti hamzah berbeda kata, dibaca panjang 2 atau 5 harakat.",
-    contohArab: "وَمَآ أُنْزِلَ • قُوْا أَنْفُسَكُمْ • فِيْ أَنْفُسِهِمْ",
+    penjelasan:
+      "Mad ashli diikuti hamzah berbeda kata, dibaca panjang 2 atau 5 harakat.",
+    contohList: [
+      { arab: "وَمَآ أُنْزِلَ" },
+      { arab: "قُوْا أَنْفُسَكُمْ" },
+      { arab: "فِيْ أَنْفُسِهِمْ" },
+    ],
   },
   {
     id: "mad-shilah-thawilah",
@@ -387,7 +470,10 @@ const TAJWID_DATA: TajwidItem[] = [
     halaman: "Hal. 12",
     harakat: "5 harakat",
     penjelasan: "Mad shilah bertemu hamzah, dibaca panjang lima harakat.",
-    contohArab: "فَإِنَّهُ وَاٰثِمٌ • مِنْ عِلْمِهِ إِلَّا",
+    contohList: [
+      { arab: "فَإِنَّهُ وَاٰثِمٌ" },
+      { arab: "مِنْ عِلْمِهِ إِلَّا" },
+    ],
   },
   {
     id: "mad-farq",
@@ -396,7 +482,10 @@ const TAJWID_DATA: TajwidItem[] = [
     halaman: "Hal. 12",
     harakat: "6 harakat",
     penjelasan: "Mad badal bertemu tasydīd, dibaca panjang enam harakat.",
-    contohArab: "قُلْ ءَآلذَّكَرَيْنِ • قُلْ ءَآللّٰهُ",
+    contohList: [
+      { arab: "قُلْ ءَآلذَّكَرَيْنِ" },
+      { arab: "قُلْ ءَآللّٰهُ" },
+    ],
   },
   {
     id: "mad-lazim-mukhaffaf-kalimi",
@@ -405,7 +494,7 @@ const TAJWID_DATA: TajwidItem[] = [
     halaman: "Hal. 12",
     harakat: "6 harakat",
     penjelasan: "Mad bertemu sukūn dalam satu kata, dibaca panjang enam harakat.",
-    contohArab: "ءَآلْـٰٔنَ",
+    contohList: [{ arab: "ءَآلْـٰٔنَ" }],
   },
   {
     id: "mad-lazim-mutsaqqal-kalimi",
@@ -414,7 +503,7 @@ const TAJWID_DATA: TajwidItem[] = [
     halaman: "Hal. 13",
     harakat: "6 harakat",
     penjelasan: "Mad bertemu tasydīd dalam satu kata, dibaca panjang enam harakat.",
-    contohArab: "يُحَآجُّونَ • اَلصَّآخَّةُ",
+    contohList: [{ arab: "يُحَآجُّونَ" }, { arab: "اَلصَّآخَّةُ" }],
   },
   {
     id: "mad-lazim-mukhaffaf-harfi",
@@ -422,8 +511,9 @@ const TAJWID_DATA: TajwidItem[] = [
     category: "G. Mad",
     halaman: "Hal. 13",
     harakat: "6 harakat",
-    penjelasan: "Mad bertemu sukūn dalam huruf muqātha'ah, dibaca panjang enam harakat.",
-    contohArab: "نٓ  •  قٓ  •  صٓ",
+    penjelasan:
+      "Mad bertemu sukūn dalam huruf muqātha'ah, dibaca panjang enam harakat.",
+    contohList: [{ arab: "نٓ" }, { arab: "قٓ" }, { arab: "صٓ" }],
   },
   {
     id: "mad-lazim-mutsaqqal-harfi",
@@ -431,8 +521,12 @@ const TAJWID_DATA: TajwidItem[] = [
     category: "G. Mad",
     halaman: "Hal. 13",
     harakat: "6 harakat",
-    penjelasan: "Mad bertemu tasydīd dalam huruf muqātha'ah, dibaca panjang enam harakat.",
-    contohArab: "لَام pada الٓمٓ  •  سِيْن pada طٰسٓمٓ",
+    penjelasan:
+      "Mad bertemu tasydīd dalam huruf muqātha'ah, dibaca panjang enam harakat.",
+    contohList: [
+      { label: "لَام pada", arab: "الٓمٓ" },
+      { label: "سِيْن pada", arab: "طٰسٓمٓ" },
+    ],
   },
   {
     id: "mad-aridh-lissukun",
@@ -440,8 +534,12 @@ const TAJWID_DATA: TajwidItem[] = [
     category: "G. Mad",
     halaman: "Hal. 13",
     harakat: "2, 4, atau 6 harakat",
-    penjelasan: "Mad thabi'i bertemu huruf hidup yang diwaqaf, dibaca panjang dua, empat, enam harakat.",
-    contohArab: "رَبُّ الْعٰلَمِينَ • إِلَيْهِ يُرْجَعُونَ",
+    penjelasan:
+      "Mad thabi'i bertemu huruf hidup yang diwaqaf, dibaca panjang dua, empat, atau enam harakat.",
+    contohList: [
+      { arab: "رَبُّ الْعٰلَمِينَ" },
+      { arab: "إِلَيْهِ يُرْجَعُونَ" },
+    ],
   },
   {
     id: "mad-lin",
@@ -449,8 +547,9 @@ const TAJWID_DATA: TajwidItem[] = [
     category: "G. Mad",
     halaman: "Hal. 13",
     harakat: "6 harakat",
-    penjelasan: "Huruf līn bertemu huruf hidup yang diwaqaf, dibaca panjang enam harakat.",
-    contohArab: "مَثَلُ السَّوْءِ • مِنْ خَوْفٍ",
+    penjelasan:
+      "Huruf līn bertemu huruf hidup yang diwaqaf, dibaca panjang enam harakat.",
+    contohList: [{ arab: "مَثَلُ السَّوْءِ" }, { arab: "مِنْ خَوْفٍ" }],
   },
 
   // H. ALIF LĀM (hal. 14)
@@ -459,18 +558,32 @@ const TAJWID_DATA: TajwidItem[] = [
     title: "Alif Lām Qamariyah",
     category: "H. Alif Lām",
     halaman: "Hal. 14",
-    huruf: "ء ب ج ح خ ع غ ف ق ك م هـ و ي",
-    penjelasan: "ال dibaca jelas ketika bertemu salah satu dari 14 huruf qamariyah.",
-    contohArab: "كَالْفَرَاشِ الْمَبْثُوثِ • لَيْلَةُ الْقَدْرِ",
+    penjelasan:
+      "ال dibaca jelas ketika bertemu salah satu dari 14 huruf qamariyah.",
+    hurufGroups: [
+      {
+        label: "14 Huruf Qamariyah",
+        text: "ء ، ب ، ج ، ح ، خ ، ع ، غ ، ف ، ق ، ك ، م ، هـ ، و ، ي",
+      },
+    ],
+    contohList: [
+      { arab: "كَالْفَرَاشِ الْمَبْثُوثِ" },
+      { arab: "لَيْلَةُ الْقَدْرِ" },
+    ],
   },
   {
     id: "al-syamsiyah",
     title: "Alif Lām Syamsiyah",
     category: "H. Alif Lām",
     halaman: "Hal. 14",
-    huruf: "ت ث د ذ ر ز س ش ص ض ط ظ ل ن",
     penjelasan: "ال tidak dibaca dan masuk ke huruf berikutnya.",
-    contohArab: "حُسْنُ الثَّوَابِ • إِنَّ الصَّلٰوةَ",
+    hurufGroups: [
+      {
+        label: "14 Huruf Syamsiyah",
+        text: "ت ، ث ، د ، ذ ، ر ، ز ، س ، ش ، ص ، ض ، ط ، ظ ، ل ، ن",
+      },
+    ],
+    contohList: [{ arab: "حُسْنُ الثَّوَابِ" }, { arab: "إِنَّ الصَّلٰوةَ" }],
   },
 
   // I. IDGHĀM (hal. 15–16)
@@ -479,29 +592,40 @@ const TAJWID_DATA: TajwidItem[] = [
     title: "1. Idghām Mutamatsilain",
     category: "I. Idghām",
     halaman: "Hal. 15",
-    huruf: "ك–ك  •  ت–ت  •  ب–ب  •  د–د",
     penjelasan: "Dua huruf sama makhraj dan sifat bertemu.",
-    contohArab:
-      "يُدْرِككُّمُ الْمَوْتُ • فَمَا رَبِحَتْ تِّجَارَتُهُمْ • اِضْرِبْ بِّعَصَاكَ • وَقَدْ دَّخَلُوا",
+    contohList: [
+      { label: "ك – ك", arab: "يُدْرِككُّمُ الْمَوْتُ" },
+      { label: "ت – ت", arab: "فَمَا رَبِحَتْ تِّجَارَتُهُمْ" },
+      { label: "ب – ب", arab: "اِضْرِبْ بِّعَصَاكَ" },
+      { label: "د – د", arab: "وَقَدْ دَّخَلُوا" },
+    ],
   },
   {
     id: "idgham-mutajanisain",
     title: "2. Idghām Mutajanisain",
     category: "I. Idghām",
     halaman: "Hal. 15–16",
-    huruf: "ت–د  •  د–ت  •  ت–ط  •  ط–ت  •  ث–ذ  •  ذ–ظ  •  ب–م",
     penjelasan: "Dua huruf sama makhraj, beda sifat bertemu.",
-    contohArab:
-      "أَثْقَلَتْ دَّعَوَا اللّٰهَ • قَدْ تَّبَيَّنَ • هَمَّتْ طَّائِفَةٌ • بَسَطْتَ • يَلْهَثْ ذٰلِكَ • إِذْ ظَّلَمْتُمْ • اِرْكَبْ مَّعَنَا",
+    contohList: [
+      { label: "ت – د", arab: "أَثْقَلَتْ دَّعَوَا اللّٰهَ" },
+      { label: "د – ت", arab: "قَدْ تَّبَيَّنَ" },
+      { label: "ت – ط", arab: "هَمَّتْ طَّائِفَةٌ" },
+      { label: "ط – ت", arab: "بَسَطْتَ" },
+      { label: "ث – ذ", arab: "يَلْهَثْ ذٰلِكَ" },
+      { label: "ذ – ظ", arab: "إِذْ ظَّلَمْتُمْ" },
+      { label: "ب – م", arab: "اِرْكَبْ مَّعَنَا" },
+    ],
   },
   {
     id: "idgham-mutaqaribain",
     title: "3. Idghām Mutaqaribain",
     category: "I. Idghām",
     halaman: "Hal. 16",
-    huruf: "ق–ك  •  ل–ر",
     penjelasan: "Dua huruf makhraj dan sifatnya berdekatan bertemu.",
-    contohArab: "أَلَمْ نَخْلُقْكُّمْ • وَقُل رَّبِّ",
+    contohList: [
+      { label: "ق – ك", arab: "أَلَمْ نَخْلُقْكُّمْ" },
+      { label: "ل – ر", arab: "وَقُل رَّبِّ" },
+    ],
   },
 
   // J. WAQAF (hal. 16)
@@ -510,9 +634,13 @@ const TAJWID_DATA: TajwidItem[] = [
     title: "Tanda-Tanda Waqaf",
     category: "J. Waqaf",
     halaman: "Hal. 16",
-    huruf: "ۛ  ۛ  |  مـ  |  قلى  ج  |  صلى  لا",
-    penjelasan:
-      "Titik tiga (mu'ānaqah): berhenti salah satu tanda. مـ (waqaf lāzim): harus berhenti. قلى / ج (tanda waqaf): lebih baik berhenti. صلى / لا (tanda washal): lebih baik terus.",
+    penjelasan: "Panduan berhenti (waqaf) atau lanjut (washal) sesuai tanda.",
+    hurufGroups: [
+      { label: "Mu'ānaqah (berhenti salah satu)", text: "ۛ   ۛ" },
+      { label: "Waqaf Lāzim (harus berhenti)", text: "مـ" },
+      { label: "Lebih baik berhenti", text: "قلى ، ج" },
+      { label: "Lebih baik terus (washal)", text: "صلى ، لا" },
+    ],
   },
 
   // K. GHARĪB (hal. 17–18)
@@ -521,9 +649,13 @@ const TAJWID_DATA: TajwidItem[] = [
     title: "Idzhār Wājib",
     category: "K. Gharīb",
     halaman: "Hal. 17",
-    huruf: "نْ + ي / و (dalam satu kata)",
     penjelasan: "Nūn sukūn bertemu ي dan و dalam satu kata dibaca jelas.",
-    contohArab: "الدُّنْيَا • صِنْوَانٌ • بُنْيَانٌ • قِنْوَانٌ",
+    contohList: [
+      { arab: "الدُّنْيَا" },
+      { arab: "صِنْوَانٌ" },
+      { arab: "بُنْيَانٌ" },
+      { arab: "قِنْوَانٌ" },
+    ],
   },
   {
     id: "saktah",
@@ -532,42 +664,49 @@ const TAJWID_DATA: TajwidItem[] = [
     halaman: "Hal. 17",
     harakat: "±1 harakat tanpa nafas",
     penjelasan:
-      "Berhenti sejenak tanpa nafas sekedar satu harakat. Ada di 4 tempat: Al-Kahfi ayat 1–2, Yasin ayat 52, Al-Qiyamah ayat 27, dan Al-Muthaffifin ayat 14.",
-    contohArab:
-      "وَلَمْ يَجْعَلْ لَّهُ عِوَجًا ۜ قَيِّمًا • مِنْ مَّرْقَدِنَا ۜ هٰذَا • وَقِيلَ مَنْ ۜ رَاقٍ • كَلَّا بَلْ ۜ رَانَ",
+      "Berhenti sejenak tanpa nafas sekedar satu harakat pada 4 tempat dalam Al-Qur'an.",
+    contohList: [
+      { label: "Al-Kahfi: 1–2", arab: "وَلَمْ يَجْعَلْ لَّهُ عِوَجًا ۜ قَيِّمًا" },
+      { label: "Yasin: 52", arab: "مِنْ مَّرْقَدِنَا ۜ هٰذَا" },
+      { label: "Al-Qiyamah: 27", arab: "وَقِيلَ مَنْ ۜ رَاقٍ" },
+      { label: "Al-Muthaffifin: 14", arab: "كَلَّا بَلْ ۜ رَانَ" },
+    ],
   },
   {
     id: "isymam",
     title: "Isymam",
     category: "K. Gharīb",
     halaman: "Hal. 17",
-    penjelasan: "Isyarat mencucu di tengah dengung, terdapat di surat Yusuf ayat 11.",
-    contohArab: "لَا تَأْمَنَّا",
+    penjelasan:
+      "Isyarat mencucu di tengah dengung, terdapat di surat Yusuf ayat 11.",
+    contohList: [{ arab: "لَا تَأْمَنَّا" }],
   },
   {
     id: "imalah",
     title: "Imalah",
     category: "K. Gharīb",
     halaman: "Hal. 17",
-    penjelasan: "Memiringkan bunyi fathah kepada kasrah, terdapat di surat Hud ayat 41.",
-    contohArab: "مَجْرٰىهَا",
+    penjelasan:
+      "Memiringkan bunyi fathah kepada kasrah, terdapat di surat Hud ayat 41.",
+    contohList: [{ arab: "مَجْرٰىهَا" }],
   },
   {
     id: "tashil",
     title: "Tashil",
     category: "K. Gharīb",
     halaman: "Hal. 18",
-    penjelasan: "Meringankan bunyi hamzah yang kedua, terdapat di surat Fushshilat ayat 44.",
-    contohArab: "ءَاَعْجَمِيٌّ",
+    penjelasan:
+      "Meringankan bunyi hamzah yang kedua, terdapat di surat Fushshilat ayat 44.",
+    contohList: [{ arab: "ءَاَعْجَمِيٌّ" }],
   },
   {
     id: "naql",
     title: "Naql",
     category: "K. Gharīb",
     halaman: "Hal. 18",
-    penjelasan: "Memindahkan harakat kasrah pada lam, terdapat di surat Al-Hujurat ayat 11.",
-    contohArab: "بِئْسَ الِاسْمُ",
-    contohKeterangan: "Dibaca: bi'salismu (بِئْسَ لِاسْمُ)",
+    penjelasan:
+      "Memindahkan harakat kasrah pada lam, terdapat di surat Al-Hujurat ayat 11.",
+    contohList: [{ label: "Tertulis", arab: "بِئْسَ الِاسْمُ" }, { label: "Dibaca", arab: "بِئْسَ لِاسْمُ" }],
   },
   {
     id: "nun-wiqoyah",
@@ -575,8 +714,7 @@ const TAJWID_DATA: TajwidItem[] = [
     category: "K. Gharīb",
     halaman: "Hal. 18",
     penjelasan: "Nūn kasrah pengganti tanwīn.",
-    contohArab: "نُوحٌ ابْنَهُ",
-    contohKeterangan: "Dibaca: nūḥunibnahū (نُوحُ نِبْنَهُ)",
+    contohList: [{ label: "Tertulis", arab: "نُوحٌ ابْنَهُ" }, { label: "Dibaca", arab: "نُوحُ نِبْنَهُ" }],
   },
 
   // L. BACAAN HATI-HATI (hal. 18–20)
@@ -586,15 +724,24 @@ const TAJWID_DATA: TajwidItem[] = [
     category: "L. Bacaan Hati-Hati",
     halaman: "Hal. 18",
     penjelasan: "Tanda bulat sempurna di atas huruf; huruf tidak difungsikan.",
-    contohArab: "أُولُوا الْأَلْبٰبِ • أَفَائِنْ مَّاتَ • مِائَةٌ",
+    contohList: [
+      { arab: "أُولُوا الْأَلْبٰبِ" },
+      { arab: "أَفَائِنْ مَّاتَ" },
+      { arab: "مِائَةٌ" },
+    ],
   },
   {
     id: "shifrul-mustathil",
     title: "Shifrul Mustathil Qooim",
     category: "L. Bacaan Hati-Hati",
     halaman: "Hal. 18",
-    penjelasan: "Tanda bulat lonjong di atas alif; dibaca pendek ketika washal (terus) dan panjang dua harakat ketika waqaf.",
-    contohArab: "كَانَتْ قَوَارِيرَاْ مِنْ فِضَّةٍ • وَتَظُنُّونَ بِاللّٰهِ الظُّنُونَاْ • لٰكِنَّاْ هُوَ اللّٰهُ",
+    penjelasan:
+      "Tanda bulat lonjong di atas alif; dibaca pendek ketika washal (terus) dan panjang dua harakat ketika waqaf.",
+    contohList: [
+      { arab: "كَانَتْ قَوَارِيرَاْ مِنْ فِضَّةٍ" },
+      { arab: "وَتَظُنُّونَ بِاللّٰهِ الظُّنُونَاْ" },
+      { arab: "لٰكِنَّاْ هُوَ اللّٰهُ" },
+    ],
   },
   {
     id: "pengecualian-ana",
@@ -602,25 +749,41 @@ const TAJWID_DATA: TajwidItem[] = [
     category: "L. Bacaan Hati-Hati",
     halaman: "Hal. 19",
     penjelasan:
-      "Semua kalimat أَنَاْ dibaca pendek kecuali pada 4 kata berikut: أَنَابَ (QS. Luqman: 15), أَنَابُوْا (QS. Az-Zumar: 17), أَنَاسِيَّ (QS. Al-Furqan: 49), dan الْأَنَامِلَ (QS. Ali Imran: 38).",
-    contohArab: "أَنَابَ • أَنَابُوا • أَنَاسِيَّ • الْأَنَامِلَ",
+      "Semua kalimat أَنَاْ dibaca pendek kecuali pada 4 kata berikut.",
+    contohList: [
+      { label: "QS. Luqman: 15", arab: "أَنَابَ" },
+      { label: "QS. Az-Zumar: 17", arab: "أَنَابُوا" },
+      { label: "QS. Al-Furqan: 49", arab: "أَنَاسِيَّ" },
+      { label: "QS. Ali Imran: 38", arab: "الْأَنَامِلَ" },
+    ],
   },
   {
     id: "hati-hati-umum",
     title: "Kata-Kata Hati-Hati Lainnya",
     category: "L. Bacaan Hati-Hati",
     halaman: "Hal. 19",
-    penjelasan:
-      "لٰكِنَّاْ (na pendek, Al-Kahfi: 38) • مِائَةٌ/مِائَتَيْنِ (mi pendek) • مَلَإِيْهِ (la pendek) • يَبْصُطُ (shad atasnya sin dibaca sin, Al-Baqarah: 245) • الْمُصَيْطِرُونَ (boleh shad atau sin) • فِيهِ مُهَانًا (hi panjang) • عَلَيْهُ اللّٰهَ (ha dhamir dibaca hu, Al-Fath: 10) • لَا يَاْئَسُ (ya pendek, Yusuf: 87).",
-    contohArab: "لٰكِنَّاْ • يَبْصُطُ • الْمُصَيْطِرُونَ • فِيهِ مُهَانًا • عَلَيْهُ اللّٰهَ",
+    penjelasan: "Perhatikan cara baca khusus pada kata-kata berikut:",
+    contohList: [
+      { label: "Na pendek (Al-Kahfi: 38)", arab: "لٰكِنَّاْ" },
+      { label: "Mi pendek", arab: "مِائَةٌ ، مِائَتَيْنِ" },
+      { label: "La pendek", arab: "مَلَإِيْهِ" },
+      { label: "Dibaca sin (Al-Baqarah: 245)", arab: "يَبْصُطُ" },
+      { label: "Boleh shad atau sin", arab: "الْمُصَيْطِرُونَ" },
+      { label: "Hi panjang", arab: "فِيهِ مُهَانًا" },
+      { label: "Ha dibaca hu (Al-Fath: 10)", arab: "عَلَيْهُ اللّٰهَ" },
+      { label: "Ya pendek (Yusuf: 87)", arab: "لَا يَاْئَسُ" },
+    ],
   },
   {
     id: "salasila",
     title: "سَلَاسِلَاْ (QS. Al-Insan: 4)",
     category: "L. Bacaan Hati-Hati",
     halaman: "Hal. 20",
-    penjelasan: "Jika washal dibaca pendek, jika waqaf boleh dibaca سَلَاسِلَا atau سَلَاسِلْ.",
-    contohArab: "سَلَاسِلَاْ",
+    penjelasan: "Jika washal dibaca pendek; jika waqaf ada dua cara baca.",
+    contohList: [
+      { label: "Waqaf 1", arab: "سَلَاسِلَا" },
+      { label: "Waqaf 2", arab: "سَلَاسِلْ" },
+    ],
   },
   {
     id: "qawarira",
@@ -628,8 +791,12 @@ const TAJWID_DATA: TajwidItem[] = [
     category: "L. Bacaan Hati-Hati",
     halaman: "Hal. 20",
     penjelasan:
-      "Jika waqaf di ayat 15 dibaca panjang; jika waqaf di ayat 16 dibaca sukūn; jika diwashal ayat 15 dan 16 keduanya dibaca pendek.",
-    contohArab: "وَأَكْوَابٍ كَانَتْ قَوَارِيرَاْ • قَوَارِيرَ مِنْ فِضَّةٍ",
+      "Jika waqaf di ayat 15 dibaca panjang; di ayat 16 dibaca sukūn; jika diwashal keduanya dibaca pendek.",
+    contohList: [
+      { label: "Waqaf ayat 15", arab: "قَوَارِيرَا" },
+      { label: "Waqaf ayat 16", arab: "قَوَارِيرَ قَوَارِيرْ" },
+      { label: "Washal ayat 15–16", arab: "وَأَكْوَابٍ كَانَتْ قَوَارِيرَ قَوَارِيرَ مِنْ فِضَّةٍ" },
+    ],
   },
   {
     id: "rasula-sabila",
@@ -637,8 +804,11 @@ const TAJWID_DATA: TajwidItem[] = [
     category: "L. Bacaan Hati-Hati",
     halaman: "Hal. 20",
     penjelasan:
-      "Jika washal dibaca pendek, jika waqaf dibaca panjang dua harakat (QS. Al-Ahzab: 66 & 67).",
-    contohArab: "الرَّسُولَاْ  •  السَّبِيلَاْ",
+      "Jika washal dibaca pendek; jika waqaf dibaca panjang dua harakat (QS. Al-Ahzab: 66 & 67).",
+    contohList: [
+      { label: "QS. Al-Ahzab: 66", arab: "الرَّسُولَاْ" },
+      { label: "QS. Al-Ahzab: 67", arab: "السَّبِيلَاْ" },
+    ],
   },
 ];
 
@@ -655,8 +825,16 @@ export function TajwidClient() {
       !q ||
       item.title.toLowerCase().includes(q) ||
       item.penjelasan.toLowerCase().includes(q) ||
-      (item.huruf ?? "").toLowerCase().includes(q) ||
-      (item.contohArab ?? "").toLowerCase().includes(q);
+      (item.hurufGroups ?? []).some(
+        (g) =>
+          g.text.toLowerCase().includes(q) ||
+          (g.label ?? "").toLowerCase().includes(q)
+      ) ||
+      (item.contohList ?? []).some(
+        (c) =>
+          c.arab.toLowerCase().includes(q) ||
+          (c.label ?? "").toLowerCase().includes(q)
+      );
     return matchCategory && matchQuery;
   });
 
@@ -732,7 +910,7 @@ export function TajwidClient() {
                 key={item.id}
                 className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm flex flex-col justify-between space-y-4"
               >
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-teal-700 border border-teal-200">
                       {item.category}
@@ -753,38 +931,63 @@ export function TajwidClient() {
                     {item.title}
                   </h2>
 
-                  {item.huruf && (
-                    <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-right">
-                      <span className="text-[11px] text-slate-400 block text-left mb-0.5">
-                        Huruf / Tanda:
-                      </span>
-                      <span
-                        dir="rtl"
-                        className="text-base sm:text-lg font-semibold text-teal-800"
-                      >
-                        {item.huruf}
-                      </span>
-                    </div>
-                  )}
-
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                     {item.penjelasan}
                   </p>
+
+                  {item.hurufGroups && item.hurufGroups.length > 0 && (
+                    <div className="space-y-2">
+                      {item.hurufGroups.map((grp, i) => (
+                        <div
+                          key={i}
+                          className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 flex flex-col gap-0.5"
+                        >
+                          {grp.label && (
+                            <span className="text-[11px] font-medium text-slate-500">
+                              {grp.label}
+                            </span>
+                          )}
+                          <span
+                            dir="rtl"
+                            className="font-arabic text-2xl text-teal-800 text-right leading-relaxed"
+                          >
+                            {grp.text}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                {item.contohArab && (
-                  <div className="rounded-xl bg-teal-50/60 border border-teal-100 p-3 space-y-1">
-                    <span className="text-[11px] font-semibold text-teal-800 uppercase tracking-wide">
+                {item.contohList && item.contohList.length > 0 && (
+                  <div className="rounded-xl bg-teal-50/50 border border-teal-100 p-3 space-y-2">
+                    <span className="text-[11px] font-semibold text-teal-800 uppercase tracking-wide block">
                       Contoh Buku IWR
                     </span>
-                    <p
-                      dir="rtl"
-                      className="text-lg sm:text-xl font-semibold text-slate-900 leading-loose text-right"
-                    >
-                      {item.contohArab}
-                    </p>
+                    <div className="space-y-1.5">
+                      {item.contohList.map((c, i) => (
+                        <div
+                          key={i}
+                          className="rounded-lg bg-white border border-teal-100 px-3 py-1.5 flex items-center justify-between gap-3"
+                        >
+                          {c.label ? (
+                            <span className="text-[11px] font-medium text-slate-500 shrink-0">
+                              {c.label}
+                            </span>
+                          ) : (
+                            <span />
+                          )}
+                          <span
+                            dir="rtl"
+                            className="font-arabic text-2xl sm:text-[26px] text-slate-900 text-right"
+                          >
+                            {c.arab}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                     {item.contohKeterangan && (
-                      <p className="text-xs text-slate-600">
+                      <p className="text-xs text-slate-600 pt-0.5">
                         {item.contohKeterangan}
                       </p>
                     )}
