@@ -12,6 +12,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { TAJWID_QUIZZES } from "./tajwidQuizData";
+import { MakhrajDiagram, type MakhrajDiagramType } from "./MakhrajDiagram";
 
 type TajwidCategory =
   | "Semua"
@@ -45,6 +46,7 @@ interface TajwidItem {
   halaman: string;
   harakat?: string;
   penjelasan: string;
+  diagram?: MakhrajDiagramType;
   hurufGroups?: ArabGroup[];
   contohList?: ContohItem[];
   contohKeterangan?: string;
@@ -73,6 +75,7 @@ const TAJWID_DATA: TajwidItem[] = [
     title: "Lima Makhraj Pokok",
     category: "A. Makhārijul Hurūf",
     halaman: "Hal. 1",
+    diagram: "lima",
     penjelasan:
       "1. Al Jauf (rongga mulut) • 2. Al Halqu (rongga tenggorokan) • 3. Al Lisān (lidah) • 4. Asy Syafatain (dua bibir) • 5. Al Khaisyūm (rongga hidung).",
   },
@@ -81,6 +84,7 @@ const TAJWID_DATA: TajwidItem[] = [
     title: "Makhraj 1–4 (Rongga Mulut & Tenggorokan)",
     category: "A. Makhārijul Hurūf",
     halaman: "Hal. 1",
+    diagram: "1-4",
     penjelasan: "Urutan makhraj dari rongga mulut hingga tenggorokan atas.",
     hurufGroups: [
       { label: "1. Rongga mulut (Mad)", text: "ـَا ، ـِيْ ، ـُوْ" },
@@ -94,6 +98,7 @@ const TAJWID_DATA: TajwidItem[] = [
     title: "Makhraj 5–8 (Pangkal, Tengah, & Tepi Lidah)",
     category: "A. Makhārijul Hurūf",
     halaman: "Hal. 1–2",
+    diagram: "5-8",
     penjelasan:
       "Makhraj pada bagian pangkal lidah, tengah lidah, dan tepi lidah.",
     hurufGroups: [
@@ -108,6 +113,7 @@ const TAJWID_DATA: TajwidItem[] = [
     title: "Makhraj 9–11 (Ujung Tepi & Ujung Lidah)",
     category: "A. Makhārijul Hurūf",
     halaman: "Hal. 2",
+    diagram: "9-11",
     penjelasan: "Tiga makhraj berdekatan pada ujung lidah dan langit-langit.",
     hurufGroups: [
       { label: "9. Ujung tepi lidah & langit-langit", text: "ل" },
@@ -120,6 +126,7 @@ const TAJWID_DATA: TajwidItem[] = [
     title: "Makhraj 12–14 (Ujung Lidah & Gigi Seri)",
     category: "A. Makhārijul Hurūf",
     halaman: "Hal. 2",
+    diagram: "12-14",
     penjelasan: "Makhraj ujung lidah yang bertemu dengan gigi seri.",
     hurufGroups: [
       { label: "12. Pangkal gigi seri atas", text: "ت ، د ، ط" },
@@ -132,6 +139,7 @@ const TAJWID_DATA: TajwidItem[] = [
     title: "Makhraj 15–17 (Bibir & Rongga Hidung)",
     category: "A. Makhārijul Hurūf",
     halaman: "Hal. 2",
+    diagram: "15-17",
     penjelasan: "Makhraj pada bibir dan rongga hidung (suara dengung).",
     hurufGroups: [
       { label: "15. Gigi seri atas & perut bibir bawah", text: "ف" },
@@ -1170,6 +1178,8 @@ export function TajwidClient() {
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                     {item.penjelasan}
                   </p>
+
+                  {item.diagram && <MakhrajDiagram type={item.diagram} />}
 
                   {item.hurufGroups && item.hurufGroups.length > 0 && (
                     <div className="space-y-2">
