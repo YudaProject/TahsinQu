@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, BookOpen, Search } from "lucide-react";
+import { BookOpen, Search } from "lucide-react";
 
 type TajwidCategory =
   | "Semua"
@@ -842,25 +841,16 @@ export function TajwidClient() {
     <div className="min-h-screen flex flex-col bg-slate-50">
       <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 shrink-0"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span className="hidden sm:inline">Dashboard</span>
-            </Link>
-            <div className="min-w-0">
-              <h1 className="text-sm sm:text-lg font-bold text-teal-800 flex items-center gap-1.5 truncate">
-                <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-                <span className="truncate">
-                  Panduan Tajwid &amp; Gharib &lsquo;Ilman wa Ruuhan
-                </span>
-              </h1>
-              <p className="text-[11px] sm:text-xs text-slate-500 truncate">
-                Sesuai buku resmi JSIT Indonesia (Bab A–L, Hal. 1–20)
-              </p>
-            </div>
+          <div className="min-w-0">
+            <h1 className="text-sm sm:text-lg font-bold text-teal-800 flex items-center gap-1.5 truncate">
+              <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+              <span className="truncate">
+                Panduan Tajwid &amp; Gharib &lsquo;Ilman wa Ruuhan
+              </span>
+            </h1>
+            <p className="text-[11px] sm:text-xs text-slate-500 truncate">
+              Sesuai buku resmi JSIT Indonesia (Bab A–L, Hal. 1–20)
+            </p>
           </div>
         </div>
       </header>

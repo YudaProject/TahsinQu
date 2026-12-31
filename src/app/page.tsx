@@ -60,23 +60,13 @@ export default function HomePage() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2.5">
-            <Link
-              href="/tajwid"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-teal-800 hover:bg-teal-50 transition-colors"
-            >
-              <BookOpen className="w-4 h-4" />
-              <span className="hidden sm:inline">Materi Tajwid</span>
-              <span className="sm:hidden">Tajwid</span>
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 transition-colors"
-            >
-              <span>Masuk</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 transition-colors"
+          >
+            <span>Masuk</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
       </header>
 
@@ -92,7 +82,7 @@ export default function HomePage() {
               secara real-time per pertemuan, mulai dari Tahsin 1, Tahsin 2,
               Talaqqi, hingga Tahfidz.
             </p>
-            <div className="pt-2 flex flex-wrap gap-3">
+            <div className="pt-2 flex flex-col items-start gap-3">
               <Link
                 href="/login"
                 className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-teal-800 shadow hover:bg-teal-50 transition-colors"
@@ -100,6 +90,19 @@ export default function HomePage() {
                 <span>Mulai Masuk</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
+              <Link
+                href="/tajwid"
+                className="inline-flex items-center gap-2 rounded-xl bg-teal-900/40 border border-white/25 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-900/60 transition-colors"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>Panduan Materi Tajwid</span>
+              </Link>
+              <p className="text-xs sm:text-sm text-teal-100/90 max-w-xl leading-relaxed">
+                Laman ini merupakan pusat informasi tahsin internal SMPIT Al
+                Banna untuk mencatat capaian pertemuan, memantau progres serta
+                hasil ujian siswa, dan mempelajari panduan Tajwid &amp; Gharib
+                resmi metode <strong>&lsquo;Ilman wa Ruuhan</strong> (Bab A–L).
+              </p>
             </div>
           </div>
         </div>
