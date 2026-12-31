@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Award, BookOpen, Calendar, CheckCircle2, Megaphone, Users } from "lucide-react";
 import { getCurrentUserProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -75,6 +76,24 @@ export default async function SiswaPage() {
         role={profile!.role}
       />
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-teal-800 to-emerald-700 text-white p-4 sm:p-5 shadow-sm">
+          <div>
+            <h1 className="text-base sm:text-lg font-bold">
+              Assalamu&apos;alaikum, {profile!.nama_lengkap}
+            </h1>
+            <p className="text-xs text-teal-100">
+              Pantau capaian tahsin dan pelajari materi tajwid kapan saja.
+            </p>
+          </div>
+          <Link
+            href="/tajwid"
+            className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-teal-800 hover:bg-teal-50 transition-colors"
+          >
+            <BookOpen className="w-4 h-4" />
+            <span>Buka Materi Tajwid</span>
+          </Link>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="rounded-2xl bg-white p-5 border border-slate-200 shadow-sm space-y-2">
             <div className="flex items-center justify-between">
